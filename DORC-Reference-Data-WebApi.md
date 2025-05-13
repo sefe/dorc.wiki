@@ -1,0 +1,1 @@
+The API was created to allow DevOps and DORC Project Owners the ability to change Project related static data, namely: Project Name, URL, AzureDevops (ADO) Project, ADO Build Regex, Component Hierarchy, Component Names and Component Script Paths. The API has security, and any changes to the static data via the API will be audited in the DORC database.
