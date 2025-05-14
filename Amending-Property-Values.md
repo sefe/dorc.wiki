@@ -48,7 +48,9 @@
 <td>
 <p>Please note if the database type has spaces in the name the space is <strong> replaced with underscores </strong> in the property value:</p>
 <p></p>
-<p>More info about the environmental variables can be found here: <strong><a href="/display/IT/Environmental+DOrc+Properties" data-linked-resource-id="32858074" data-linked-resource-version="5" data-linked-resource-type="page" data-linked-resource-default-alias="Environmental DOrc Properties" data-base-url="https://wiki">Environmental DOrc Properties</a></strong></p>
+<p>More info about the environmental variables can be found here: </p>
+
+[Environmental DOrc Properties](https://github.com/sefe/dorc/wiki/Environmental-DOrc-Properties)
 </td>
 </tr>
 </tbody>
