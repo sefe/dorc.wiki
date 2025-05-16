@@ -1,1 +1,0 @@
-Once we make Generic Project Scripts opensource, we publish information here.

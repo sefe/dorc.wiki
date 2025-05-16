@@ -1,0 +1,1 @@
+Once Generic Project Scripts are opensourced, information on their usage would be published here.
