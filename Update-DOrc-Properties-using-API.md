@@ -1,0 +1,1 @@
+Once we publish DOrc.Cmdlet module to PS Gallery, we add information about its usage to change DORC's properties.
