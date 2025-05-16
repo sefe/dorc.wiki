@@ -46,89 +46,89 @@
 </tr>
 <tr>
 <td rowspan="3">
-<h2>DelegatedUsers</h2>
+DelegatedUsers
 </td>
 <td colspan="1">
-<h3>get</h3>
+get
 </td>
 <td>
-<h3>/DelegatedUsers/GetUnallocatedUsers</h3>
+/DelegatedUsers/GetUnallocatedUsers
 </td>
 <td>None</td>
 <td>Gets a list of all users that are not assigned as delegated users</td>
 </tr>
 <tr>
 <td colspan="1">
-<h3>delete</h3>
+delete
 </td>
 <td>
-<h3>/DelegatedUsers</h3>
+/DelegatedUsers
 </td>
 <td>Azman Admin + Environment Owner</td>
 <td>Remove delegated user</td>
 </tr>
 <tr>
 <td colspan="1">
-<h3>post</h3>
+post
 </td>
 <td>
-<h3>/DelegatedUsers</h3>
+/DelegatedUsers
 </td>
 <td>Azman Admin + Environment Owner</td>
 <td>Create delegated user</td>
 </tr>
 <tr>
 <td rowspan="4">
-<h2>MakeLikeProd</h2>
+MakeLikeProd
 <br /><br /><br /></td>
 <td colspan="1">
-<h3>get</h3>
+get
 </td>
 <td>
-<h3>/MakeLikeProd/DataBackups</h3>
+/MakeLikeProd/DataBackups
 </td>
 <td>None</td>
 <td>Gets a list of the endur backups usable for an MLP</td>
 </tr>
 <tr>
 <td colspan="1">
-<h3>get</h3>
+get
 </td>
 <td>
-<h3>/MakeLikeProd/NotifyEmailAddress</h3>
+/MakeLikeProd/NotifyEmailAddress
 </td>
 <td>None</td>
 <td>Gets your email address for notification</td>
 </tr>
 <tr>
 <td colspan="1">
-<h3>get</h3>
+get
 </td>
 <td colspan="1">
-<h3>/MakeLikeProd/MlpEnvironments</h3>
+/MakeLikeProd/MlpEnvironments
 </td>
 <td colspan="1">Azman Admin + Environment Owner</td>
 <td colspan="1">Gets the list of available environments you can execute an MLP on</td>
 </tr>
 <tr>
 <td colspan="1">
-<h3>put</h3>
+put
 </td>
 <td colspan="1">
-<h3>/MakeLikeProd</h3>
+/MakeLikeProd
 </td>
 <td colspan="1">Azman Admin + Environment Owner</td>
 <td colspan="1">Execute a Make Like Prod for an environment</td>
 </tr>
 <tr>
 <td colspan="1">
-<h2>ResetAppPassword</h2>
+ResetAppPassword
 </td>
 <td colspan="1">
-<h3>put</h3>
+put
 </td>
 <td colspan="1">
-<h3>/ResetAppPassword</h3>
+/ResetAppPassword
 </td>
 <td colspan="1">None</td>
 <td colspan="1">Reset's the User's application password (Only works for Endur environments and the user must be listed as an app user in the environment)</td>
