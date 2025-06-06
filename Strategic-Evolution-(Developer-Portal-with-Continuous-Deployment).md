@@ -36,24 +36,7 @@ Migrate DOrc workloads to cloud and container-based technologies.
 
 ---
 
-## Phase 3: Enterprise-Grade Security \& Scalability
-
-**Objective:**
-Ensure the platform is secure, scalable, and enterprise-ready.
-
-**Key Deliverables:**
-
-- **Zero-Trust Architecture:**
-    - API gateway integration with OAuth2/OIDC authentication.
-    - Rate limiting for Runner endpoints.
-    - Dynamic credential rotation.
-- **Hybrid Cloud Support:**
-    - Manage on-premises and public cloud workloads (AWS Outposts, Azure Arc).
-    - Data residency controls with Kubernetes node affinity.
-
----
-
-## Phase 4: Community Adoption \& Ecosystem Growth
+## Phase 3: Community Adoption \& Ecosystem Growth
 
 **Objective:**
 Expand adoption and build a thriving ecosystem around the developer portal.
@@ -69,7 +52,7 @@ Expand adoption and build a thriving ecosystem around the developer portal.
 
 ---
 
-## Phase 5: Continuous Optimization
+## Phase 4: Continuous Optimization
 
 **Objective:**
 Leverage AI and community feedback for ongoing improvement.
@@ -91,7 +74,6 @@ Leverage AI and community feedback for ongoing improvement.
 | :-- | :-- | :-- |
 | Portal Foundation | Q3 2025 | Service catalog MVP, Terraform Runner MVP |
 | Cloud Migration | Q4 2025 | 50% workloads containerized, multi-cluster management |
-| Enterprise Scaling | Q1 2026 | Zero-Trust, hybrid cloud support |
 | Ecosystem Expansion | Q2 2026 | Plugin marketplace, AI cost optimization |
 
 
