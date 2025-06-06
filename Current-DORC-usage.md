@@ -1,0 +1,1 @@
+this page is to describe features of DORC which people use and why they prefer DORC over ADO and maybe vice versa
