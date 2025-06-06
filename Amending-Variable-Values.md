@@ -16,7 +16,7 @@
 </tbody>
 </table>
 <h1>Adding Database Variable Values</h1>
-<p><strong>Variable Values should never have explicitly defined database names/instances We never hard code database names / instance names in property values. </strong></p>
+<p><strong>Variable Values should never have explicitly defined database names/instances We never hard code database names / instance names in variable values. </strong></p>
 <p><strong>Do not hardcode and let database variables get out of sync over time.  This is because database information is managed inside DOrc, use the lookup variables with the notation $DbServer_Type$. </strong></p>
 <p><strong>Please follow the below instructions for Adding database variable values</strong></p>
 <table style="background-image: url('https://wiki/plugins/servlet/confluence/placeholder/macro-heading?definition=e3BhbmVsfQ&amp;locale=en_GB&amp;version=2'); background-repeat: no-repeat;" data-macro-name="panel" data-macro-id="e665a60f-6a99-4106-8cab-a56f2e84b53c" data-macro-schema-version="1" data-macro-body-type="RICH_TEXT">
@@ -55,17 +55,17 @@
 </tr>
 </tbody>
 </table>
-<h1>Updating Property Values</h1>
+<h1>Updating Variable Values</h1>
 <p>1) Go to the environment's 'Variables' tab</p>
 <p></p>
 
 ![image](https://github.com/user-attachments/assets/9f83f80d-81d0-408a-ae13-2b3a4e7a422c)
 
-<p>2) Search for the property using the 'Variable Name' search box or the column filters </p>
+<p>2) Search for the variable using the 'Variable Name' search box or the column filters </p>
 
 ![image](https://github.com/user-attachments/assets/b3787f74-2c04-4018-976c-fe364e4a8976)
 
-<p>3) Click on the pencil to edit the property value. Update the value and then click 'Save' to register the update</p>
+<p>3) Click on the pencil to edit the variable value. Update the value and then click 'Save' to register the update</p>
 
 ![image](https://github.com/user-attachments/assets/784cd1bc-4af0-453b-a2bd-9ea2fbec11c5)
 
