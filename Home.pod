@@ -1,5 +1,0 @@
-
-    <body class="mceContentBody aui-theme-default wiki-content fullsize">
-<h1>Deployment Orchestrator (DORC)</h1>
-<table class="wrapped confluenceTable"><colgroup><col /><col /></colgroup><tbody><tr><th class="confluenceTh">Project Type</th><td class="confluenceTd">Web Site, Web API, CLI tools and PowerShell Scripts</td></tr><tr><th colspan="1" class="confluenceTh">Primary Language</th><td colspan="1" class="confluenceTd">C#, PowerShell </td></tr></tbody></table><p class="auto-cursor-target"><br /></p>
-    </body>
