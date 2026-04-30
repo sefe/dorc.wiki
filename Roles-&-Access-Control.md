@@ -28,7 +28,7 @@ DORC recognises two roles. Membership comes from your company directory
 | Role          | Who has it                                           | What it does                                                                              |
 | ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **Admin**     | Platform operators of DORC.                          | Full access to everything. Bypasses every per-project and per-environment check.          |
-| **PowerUser** | Senior engineers / release managers, by group.       | May edit reference data — properties, components, scripts — that isn't tied to one project or environment. |
+| **PowerUser** | Senior engineers / release managers, by group.       | May create things and edit shared, cross-cutting reference data. Detail in the next section. |
 | *(no role)*   | Everyone else who can sign in.                       | Can read everything; can only change projects, environments and variables they've been explicitly granted access to. |
 
 > "No role" is not a punishment — it is the normal state for most users. You
@@ -37,6 +37,86 @@ DORC recognises two roles. Membership comes from your company directory
 
 To see which roles you currently hold, open your **profile menu in DORC**;
 the page reads them straight from your sign-in token.
+
+---
+
+## What a PowerUser can do
+
+`PowerUser` is the role that sits between an ordinary signed-in user and a
+platform `Admin`. It exists so that **release engineers and platform-savvy
+team leads can create the things everyone else then uses** — projects,
+environments, variables, scripts, daemons — without needing the much broader
+`Admin` privilege.
+
+It is important to understand what `PowerUser` is **not**: it does **not**
+silently give you edit rights over every project or environment in DORC. The
+per-resource access list still applies. A PowerUser who has not been added
+to a project's access list cannot edit that project, and a PowerUser who is
+not on an environment's access list cannot deploy to it. The role unlocks
+**creation** and **shared reference data**, not blanket access to existing
+resources owned by other teams.
+
+### Creating things a PowerUser can do
+
+| Action                                                                  | Notes                                                                                                                        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Create a new project**                                                | The creator is automatically added to the new project's access list with **Write** + **Read Secrets**, so they can populate it. |
+| **Create a new non-production environment**                             | Allowed.                                                                                                                     |
+| **Create a new production environment**                                 | **Not allowed for PowerUsers.** Only `Admin` can create a production environment.                                            |
+| **Clone an existing environment** (and all its variables)               | PowerUsers can clone any environment. Users without the role can only clone an environment they own.                         |
+| **Create a new daemon (reference data)**                                | Allowed.                                                                                                                     |
+| **Attach a daemon to a server / detach a daemon from a server**         | Allowed.                                                                                                                     |
+| **Create a new variable definition** (the variable name itself)         | Allowed. Setting per-environment **values** for that variable still requires **Write** on the environment.                   |
+| **Create a new permission** (used in deployment-request access flows)   | Allowed. Editing or deleting permissions afterwards is `Admin`-only.                                                         |
+
+### Editing shared / cross-cutting reference data a PowerUser can do
+
+These are the things that aren't tied to a single project or environment —
+the catalogue of building blocks the rest of DORC uses.
+
+| Action                                                                          | Notes                                                                                                                            |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Edit / delete a variable definition (a "property")**                          | PowerUsers can edit or delete any property definition. Setting the **value** on a specific environment still needs environment **Write**. |
+| **Edit a script**                                                               | Allowed. Scripts are shared assets, so this is a privileged action.                                                              |
+| **Edit a daemon definition**                                                    | Allowed.                                                                                                                         |
+| **Edit a project**                                                              | Only if the PowerUser also has **Write** on that project's access list. The role on its own is not enough.                       |
+| **Delete a project**                                                            | Same: PowerUser **and** **Write** on the project. Admins can delete unconditionally.                                             |
+| **Edit a "secure" or "is array" flag on a variable definition**                 | Allowed (these flags are part of the definition, not a per-environment value).                                                   |
+
+### What changes in the UI when you have PowerUser
+
+Several pages disable form controls and hide buttons unless you hold either
+`PowerUser` or `Admin`. Without the role you can still browse them; you
+just won't see the create/edit affordances:
+
+* **Variables page** — the *New Variable Name* field, the *Secure* checkbox
+  and the *is Array* checkbox are disabled for non-PowerUsers.
+* **Scripts page** — the script-edit checkbox/select is disabled.
+* **Daemons page** — the create / manage-daemon buttons are hidden.
+* **Environments grid** — the *Clone Environment* button is hidden unless
+  you are an Admin, a PowerUser, or the owner of the source environment.
+* **Projects page** — the create-new-project button is hidden.
+
+If you expected to see one of these controls and it is greyed out or
+missing, the most likely cause is that you are not in the `PowerUser`
+directory group. Ask whoever administers DORC sign-in groups in your
+organisation.
+
+### What a PowerUser still **cannot** do
+
+* **Create production environments.** Admin only.
+* **Edit, delete, or reassign access on a project, environment, variable
+  value, or deployment** that the PowerUser has not been explicitly granted
+  access to. The per-resource access list still applies.
+* **Edit or delete permissions** (creation is allowed; modifying or
+  removing existing ones is `Admin` only).
+* **Override the access-control rules** that protect secrets. A PowerUser
+  who does not have `Read Secrets` on an environment still cannot grant
+  `Read Secrets` to anyone else.
+* **Bypass the environment-owner caps** — minimum 1, maximum 2 owners per
+  environment apply to everyone, PowerUser included.
+* **Make platform-wide changes to DORC itself** (auth config, the user list,
+  global settings).
 
 ---
 
@@ -148,7 +228,11 @@ or someone else — back in.
 | Reveal the value of a secret variable                         | **Read Secrets** (or **Owner**) on the environment that holds it.                                        |
 | Add a teammate to an environment's access list                | **Owner** on that environment, or the **Admin** role.                                                    |
 | Hand environment ownership over to someone else               | **Owner** on the environment, or the **Admin** role.                                                     |
-| Edit reference data (global properties, shared scripts, etc.) | The **PowerUser** role (or **Admin**).                                                                   |
+| Create a new project                                          | The **PowerUser** role (or **Admin**).                                                                   |
+| Create a new non-production environment                       | The **PowerUser** role (or **Admin**).                                                                   |
+| Create a new production environment                           | The **Admin** role.                                                                                      |
+| Clone an environment you don't own                            | The **PowerUser** role (or **Admin**).                                                                   |
+| Create or edit a variable definition / script / daemon        | The **PowerUser** role (or **Admin**).                                                                   |
 | Make platform-wide changes / fix anything                     | The **Admin** role.                                                                                      |
 
 ---
@@ -189,7 +273,9 @@ with which boxes ticked.
 ```text
 Roles (from your directory):
     Admin      — platform-wide; bypasses every check
-    PowerUser  — edit shared reference data
+    PowerUser  — create projects / non-prod environments / variables /
+                 scripts / daemons / permissions, and edit shared
+                 reference data. Per-resource access list still applies.
     (none)     — read-only by default; gain access per-resource
 
 Per-project / per-environment privileges (granted by Owners / Admins):
