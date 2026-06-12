@@ -67,14 +67,6 @@ deployment-step properties can refer to them as
 
 Standard users can read; running and editing are gated.
 
-> **Heads-up.** The delete endpoint is currently unguarded — any
-> signed-in user can delete a bundle step. This is tracked as a code
-> bug in
-> [issue #665](https://github.com/sefe/dorc/issues/665) and will be
-> tightened to match the create / edit guard. Until then, treat
-> bundle definitions as something only trusted operators should
-> touch.
-
 ## Where to find them
 
 The project's **Bundles** page is the home for the bundles defined
