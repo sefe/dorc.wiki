@@ -1,4 +1,4 @@
-# Deployment Orchestrator (DOrc)
+# DevOps Orchestrator (DOrc)
 
 Welcome to the DOrc user wiki. DOrc is the deployment engine teams use to
 ship applications, schemas and configuration into the environments they
