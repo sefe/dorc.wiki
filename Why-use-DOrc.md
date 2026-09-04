@@ -32,10 +32,12 @@ teams evaluating DOrc.
 - **Owned environments.** Every environment has at least one (and at
   most two) owners. There's always someone responsible.
 
-- **Audit by default.** Every variable change, deployment, project
-  edit, script edit and access-list change is recorded with the
-  before/after, who, and when. See
-  [Audit & History](Audit-and-History) for where each one lives.
+- **Audit by default, for most changes.** Variable changes,
+  deployments, project edits, script edits, and environment
+  access-list changes are recorded with the before/after, who, and
+  when. See [Audit & History](Audit-and-History) for where each one
+  lives — and for the specific things (bundle definitions, project
+  access-list changes) that aren't currently covered.
 
 - **Per-request property overrides.** You can override variables for
   a single deployment without changing the environment's stored value,
@@ -44,13 +46,16 @@ teams evaluating DOrc.
 - **Built on a generic script library.** Most projects use the
   open-source [Generic Project Scripts](Generic-Project-Scripts)
   rather than writing bespoke deployment code, so installing a new
-  service in DOrc tends to be configuration, not coding.
+  service in DOrc tends to be configuration, not coding. Components
+  can also run Terraform directly, for infrastructure-as-code work
+  alongside PowerShell-based deployments — see [Architecture](Architecture).
 
 - **Bulk variable management from PowerShell.** Export, edit, import a
   CSV — see [Bulk Variable Management (PowerShell)](Bulk-Variable-Management-%28PowerShell%29).
 
 - **Real-time progress and per-component logs.** `/monitor-requests`
-  is the single dashboard for live and historical requests.
+  is the single dashboard for live and historical requests, updated
+  live over SignalR.
 
 - **Highly available.** Run multiple Monitor instances so a host
   going down doesn't stop deployments. DOrc serialises requests per

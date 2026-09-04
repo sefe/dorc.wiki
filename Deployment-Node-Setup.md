@@ -1,22 +1,31 @@
 # Deployment Node Setup
 
-A *node* is a host that runs the DOrc Runner — i.e. a server that
-DOrc dispatches deployments to. This page lists what to install on a
-node so that the deploy account can do its job, and what local Group
-Policy needs to be in place for credential delegation.
+**Windows-only.** A *node* is a Windows host that runs the DOrc Runner
+(or Terraform Runner) — a server that DOrc dispatches deployments to.
+This page lists the generic software prerequisites for such a host.
 
 It's primarily for whoever operates DOrc in your organisation, but
 project teams may need to read it when they're adding a deployment
 step that depends on a tool that isn't installed yet.
 
+> **This page deliberately stops short of step-by-step security
+> configuration** (credential delegation, local account rights,
+> installer policy, and similar). Those are decisions for your own
+> platform/security team, made against your organisation's actual
+> security policy and threat model — not something a generic public
+> Wiki page should hand out as copy/paste instructions. See
+> [Deployment Identities](Deployment-Identities) for the
+> least-privilege principles DOrc expects, and treat the specifics as
+> release- and organisation-specific operator documentation.
+
 ## Required software
 
 | Component                                  | Notes                                                                                                               |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| **Internal PowerShell repo**               | Register your organisation's NuGet/PowerShell feed so scripts can install modules. Example: `Register-PSRepository -Name "PowerShellModules" -SourceLocation "https://YourPackagesManagerLink:8143/nuget/PowerShellModules/" -InstallationPolicy Trusted`. |
-| **Local administrators**                   | Add the deploy accounts (non-prod and prod) to the node's local Administrators group. Apply the privileges in [Deploy Account](Deploy-Account). |
+| **A PowerShell module feed**               | Whatever NuGet/PowerShell module feed your organisation uses so scripts can install modules. Register it and set its trust level according to your own organisation's package-source security policy — don't apply a blanket trust setting without that review. |
+| **Local rights for the deployment identity** | The configured deployment identities (non-prod and prod) need whatever local rights your projects' components actually require on this node — see [Deployment Identities](Deployment-Identities) for the least-privilege expectation. Don't default to local Administrator without checking what's actually needed. |
 | **.NET Runtime**                           | `Microsoft.AspNetCore.App 8.0+`, `Microsoft.NETCore.App 8.0+`, `Microsoft.WindowsDesktop.App 8.0+`.                  |
-| **.NET Framework**                         | 4.8 (required by the legacy PowerShell-5.1 runner). Reboot after install.                                           |
+| **.NET Framework**                         | 4.8 — only required for the **legacy** PowerShell-5.1 runner (see the compatibility section below). Reboot after install. |
 | **AspNetCoreModuleV2**                     | Latest ASP.NET Core hosting bundle for IIS.                                                                         |
 | **DOrcDeployModule**                       | Open-source PowerShell module: <https://github.com/sefe/DOrcDeployModule>. Published to the PowerShell Gallery.     |
 | **SqlServer module**                       | `SqlServer 22+`.                                                                                                    |
@@ -33,49 +42,44 @@ step that depends on a tool that isn't installed yet.
 | **SCCM console**                           | Only if you deploy via Microsoft Endpoint Configuration Manager.                                                    |
 | **Openlink binaries**                      | Required for Endur deployments — install them as Endur clients are installed.                                       |
 
-## CredSSP / credential delegation
+## Credential delegation (double-hop)
 
-DOrc invokes PowerShell that in turn opens remote PowerShell sessions
-to target servers (the classic double-hop). On every DOrc node, set
-the following Group Policy and reboot:
+Some deployment steps open a remote PowerShell session from the node
+onto a target server, which in turn needs to authenticate onward to a
+third system (the classic Kerberos/WinRM "double-hop" problem). If you
+hit "Access is denied" specifically when one step calls into another
+server, this is the usual cause.
 
-`Computer Configuration → Administrative Templates → System →
-Credentials Delegation`
+**This page does not publish specific delegation settings.** Broad,
+wildcard-scoped credential delegation is a real lateral-movement risk
+if misconfigured, and the right scope depends entirely on your
+network layout and security posture. Work with your platform/security
+team to configure the narrowest delegation that satisfies your actual
+double-hop paths (for example, scoped to the specific target hosts a
+node needs to delegate to, not a wildcard), following your
+organisation's standard change process for credential-delegation
+changes.
 
-1. **Allow delegating fresh credentials** — add `wsman/*` and
-   `wsman/*.<your.domain>`.
+## Installer policy
 
-   ![image](https://github.com/user-attachments/assets/ad686098-16bc-4081-9ecd-33e6ce917b1f)
+If a deployment step installs software (an MSI, for example) and
+fails with a Windows Installer or software-restriction policy error,
+that is very likely intentional platform hardening, not a DOrc-side
+problem to route around. **This page does not publish instructions
+for relaxing Windows Installer or Software Restriction Policy
+settings.** Work with your platform/security team to add an
+appropriately scoped, reviewed exception if this node genuinely needs
+to run installers as part of deployments — don't broadly disable the
+policy.
 
-2. **Allow delegating fresh credentials with NTLM-only server
-   authentication** — add `wsman/*.<your.domain>`.
+## init-env (legacy compatibility)
 
-   ![image](https://github.com/user-attachments/assets/e6e80405-c455-46d4-b6f6-153a93fd7076)
-
-Without this, deployments that hop from the node to a target server
-and on to a third box (typical for SQL through a jump host) fail with
-"Access is denied".
-
-## Optional Group Policy for installers
-
-If your deployments install MSIs and you hit *"the system administrator
-has set policies to prevent this installation"*, configure:
-
-1. Local Group Policy → Computer Configuration → Administrative
-   Templates → Windows Components → Windows Installer → set
-   *Disable Windows Installer* to **Never**.
-2. Local Group Policy → Computer Configuration → Windows Settings →
-   Security Settings → Software Restriction Policies → New Software
-   Restriction Policies → set *Enforcement* to apply to **all users
-   except local administrators**.
-
-## init-env (legacy)
-
-Older deployments rely on an `init-env.ps1` shim in
+**Legacy.** Older deployments rely on an `init-env.ps1` shim in
 `C:\Windows\System32\WindowsPowerShell\v1.0` to bootstrap shared
-functions. New work should not depend on it; `DOrcDeployModule`
-covers the same ground. The shim is still installed where it exists
-so existing deployments don't break.
+functions. New work should not depend on it; `DOrcDeployModule` covers
+the same ground. The shim is still installed where it exists so
+existing deployments don't break, but it should be treated as a
+compatibility artefact, not a pattern to extend.
 
 ## Validating a node
 
@@ -85,9 +89,17 @@ Once configured, the easiest way to validate a node is to:
    *Servers* tab.
 2. Deploy a small project that uses `CheckIfServerIsLive.ps1` and a
    trivial component.
-3. Watch `/monitor-requests` — the request should land on the new node,
-   the script should pass the local admin / CredSSP checks, and the
-   deployment should complete.
+3. Watch `/monitor-requests` — the request should land on the new
+   node and the deployment should complete.
 
 If anything fails, the per-component log on `/monitor-requests` will
-tell you which prerequisite is missing.
+tell you which prerequisite is missing — treat that as the starting
+point for diagnosis rather than testing local rights or credentials
+directly on the box.
+
+## Related
+
+- [Deployment Identities](Deployment-Identities)
+- [Installation and Configuration](Installation-and-Configuration)
+- [Generic Project Scripts](Generic-Project-Scripts)
+- [Troubleshooting Deployments](Troubleshooting-Deployments)

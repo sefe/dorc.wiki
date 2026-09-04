@@ -59,14 +59,16 @@ not appear if the artefact hasn't been published.
 ### 4. Choose components
 
 The component tree shows the deployable units defined on the project
-(databases, services, websites, daemons, configuration steps). Tick the
-ones you want to run. You can:
+(databases, services, websites, daemons, configuration steps, and any
+Terraform-based components). Tick the ones you want to run. You can:
 
 - Tick a parent to include it and everything underneath.
 - Untick individual leaves to skip steps you don't want to re-run.
 
 If you only need to redeploy a single component (say, just the
 website), select that one. There's no requirement to run the full set.
+See [Projects and Components](Projects-and-Components) for how the
+tree is structured.
 
 ### 5. (Optional) override variables for this run
 
@@ -103,8 +105,10 @@ A request moves through these statuses:
   recorded. Once a request is running, it cannot be cancelled — the
   PowerShell runs through to success or failure.
 
-The page updates live as the deployment progresses — you don't need
-to refresh.
+The page updates live as the deployment progresses over SignalR. If
+your browser's live connection drops, the view can go stale until it
+reconnects — refresh the page to catch up; the deployment itself
+keeps running either way.
 
 ## Common situations
 
@@ -114,14 +118,16 @@ to refresh.
   [Linking Azure DevOps Builds](Linking-Azure-DevOps-Builds).
 - **"Deploy" button disabled** — you don't have **Write** on the chosen
   environment. Ask one of its owners.
-- **Component step "Access denied" on the target server** — the deploy
-  account isn't authorised. See [Deploy Account](Deploy-Account).
+- **Component step "Access denied" on the target server** — the
+  deployment identity isn't authorised. See
+  [Deployment Identities](Deployment-Identities).
 - **Variable resolves to the wrong value** — check the *Variables* tab
   on the environment first; a per-request override only applies to one
   run.
 
 ## Related
 
+- [Projects and Components](Projects-and-Components)
 - [Managing Variable Values](Managing-Variable-Values)
 - [Linking Azure DevOps Builds](Linking-Azure-DevOps-Builds)
 - [Troubleshooting Deployments](Troubleshooting-Deployments)

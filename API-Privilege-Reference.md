@@ -1,146 +1,149 @@
 # API Privilege Reference
 
-> **Looking for who can do what in DOrc?** The complete user guide is
-> [Roles & Access Control](Roles-%26-Access-Control). It covers the
-> two roles (`Admin`, `PowerUser`), the per-environment / per-project
-> privileges (`Write`, `Read Secrets`, `Owner`), and how to ask for
-> access.
+This page is the endpoint-by-endpoint authorization reference for the
+DOrc REST API — what each endpoint requires beyond being signed in.
+Generated OpenAPI/Swagger metadata describes request/response shapes
+and the OAuth security scheme, but does **not** encode these
+per-endpoint authorization rules (they are inline controller checks),
+so this page remains the source for that specific question. For
+request/response shapes and how to authenticate, see
+[REST API Reference](REST-API-Reference) and
+[Authentication and API Clients](Authentication-and-API-Clients). For
+the conceptual model (roles, privileges, escalation guard), see
+[Roles & Access Control](Roles-%26-Access-Control) — read that first,
+this page assumes its terminology.
 
-This page is the technical companion: what each REST endpoint
-checks before allowing the call. Most users never need it. If you're
-scripting the DOrc API, working through a `403 Forbidden`, or
-auditing access, the table below tells you which privilege the API
-expects.
+> **Source of truth.** Every row below is read directly from the
+> controllers under `src/Dorc.Api/Controllers` on `main`, not from
+> generated documentation. If a controller changes, this table can
+> drift — treat it as a strong starting point for troubleshooting a
+> `403`, and confirm against the controller source for anything
+> security-critical.
 
-The names in the *Privilege* column map onto the concepts on the
-[Roles & Access Control](Roles-%26-Access-Control) page:
+All endpoints require a signed-in caller (`[Authorize]` at the
+controller level); "any signed-in user" below means there is no
+additional check beyond that.
 
-| Privilege name in this table   | What it means                                                                       |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `Admin`                        | The directory-driven `Admin` role. Bypasses every other check.                      |
-| `PowerUser`                    | The directory-driven `PowerUser` role.                                              |
-| `Project Write`                | The user (or one of their groups) has **Write** on the project's access list.       |
-| `Environment Write`            | The user (or one of their groups) has **Write** on the environment's access list.   |
-| `Read Secrets (Env)`           | The user (or one of their groups) has **Read Secrets** on the environment.          |
-| `Owner (Env)`                  | The user (or one of their groups) has **Owner** on the environment's access list.   |
-| `(any)`                        | Any signed-in user.                                                                 |
-
-## Endpoint quick reference
-
-The list below is the high-traffic endpoints — the ones surfaced from
-the website and the DOrc PowerShell module. Every endpoint requires a
-signed-in user; "any" in the *Privilege* column means there is no
-additional check beyond authentication.
-
-### Projects (`/RefDataProjects`, `/RefData`)
+## Projects (`/RefDataProjects`, `/RefData`)
 
 | Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/RefDataProjects`                | (any)                                                             |
-| GET    | `/RefDataProjects/{name}`         | (any)                                                             |
-| GET    | `/RefDataProjects/ById/{id}`      | (any)                                                             |
-| GET    | `/RefData/{id}`                   | (any)                                                             |
-| POST   | `/RefDataProjects`                | `PowerUser` or `Admin`                                            |
-| PUT    | `/RefDataProjects`                | `Project Write` or `Admin`                                        |
-| DELETE | `/RefDataProjects/{id}`           | `Admin`, or (`PowerUser` and `Project Write`)                     |
-| POST   | `/RefData`                        | `Admin` only                                                      |
-| PUT    | `/RefData`                        | `Project Write` or `Admin`                                        |
+| ------ | --------------------------------- | ------------------------------------------------------------------ |
+| GET    | `/RefDataProjects`                | Any signed-in user.                                                |
+| GET    | `/RefDataProjects/{name}`         | Any signed-in user.                                                |
+| GET    | `/RefDataProjects/ById/{id}`      | Any signed-in user.                                                |
+| POST   | `/RefDataProjects`                | `PowerUser` or `Admin`.                                            |
+| PUT    | `/RefDataProjects`                | Project **Write**, or `Admin`.                                     |
+| DELETE | `/RefDataProjects/{id}`           | `Admin`, or `PowerUser` **and** project **Write**.                 |
 
-### Environments (`/RefDataEnvironments`)
+There is no separate `/RefData` route in this controller — full
+project + component-tree read/write goes through `/RefDataProjects`
+and the project model's component list.
+
+## Environments (`/RefDataEnvironments`)
 
 | Method | Endpoint                                    | Privilege required                                                |
-| ------ | ------------------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/RefDataEnvironments`                      | (any)                                                             |
-| POST   | `/RefDataEnvironments` (non-prod)           | `PowerUser` or `Admin`                                            |
-| POST   | `/RefDataEnvironments` (production)         | `Admin` only                                                      |
-| PUT    | `/RefDataEnvironments`                      | `Environment Write` or `Admin`                                    |
-| DELETE | `/RefDataEnvironments` (body: full env)     | `Owner (Env)` or `Admin`                                          |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------ |
+| GET    | `/RefDataEnvironments`                      | Any signed-in user.                                                |
+| GET    | `/RefDataEnvironments/GetAllEnvironmentNames` | Any signed-in user.                                              |
+| GET    | `/RefDataEnvironments/IsEnvironmentOwner`   | Any signed-in user.                                                |
+| POST   | `/RefDataEnvironments` (non-prod)           | `PowerUser` or `Admin`.                                            |
+| POST   | `/RefDataEnvironments` (production)         | `Admin` only.                                                      |
+| PUT    | `/RefDataEnvironments`                      | Environment **Write**, **Owner**, or `Admin`.                      |
+| DELETE | `/RefDataEnvironments`                      | Environment **Owner** or `Admin`.                                  |
+| POST   | `/RefDataEnvironments/Clone`                | `PowerUser`/`Admin`, or **Owner** of the source environment.       |
 
-### Variable values (`/PropertyValues`)
+## Variable values (`/PropertyValues`)
 
-| Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/PropertyValues/...`             | (any) for non-secret; `Read Secrets (Env)` to see secret values   |
-| POST   | `/PropertyValues`                 | `Environment Write` (and `Read Secrets` for secret variables)     |
-| PUT    | `/PropertyValues`                 | `Environment Write` (and `Read Secrets` for secret variables)     |
-| DELETE | `/PropertyValues`                 | `Environment Write`                                               |
+| Method | Endpoint             | Privilege required                                                          |
+| ------ | ---------------------- | ------------------------------------------------------------------------------ |
+| GET    | `/PropertyValues/...` | Any signed-in user for non-secret values. Secure values you lack **Read Secrets** for come back blank; if *every* value in the response would be secure and you lack Read Secrets, the call is rejected with `403` rather than returning an all-blank result. |
+| POST   | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
+| PUT    | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
+| DELETE | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
 
-### Variable definitions (`/Properties`)
+## Variable definitions (`/Properties`, `/RefDataProperties`)
 
-These are the variable *definitions* — name, secure flag, array flag —
-shared globally. Per-environment values live on `/PropertyValues`
-above.
+| Method | Endpoint             | Privilege required                                                |
+| ------ | ---------------------- | ------------------------------------------------------------------- |
+| GET    | `/Properties`         | Any signed-in user.                                                |
+| GET    | `/Properties/id={id}` | Any signed-in user.                                                |
+| POST   | `/Properties`         | `PowerUser` or `Admin`.                                            |
+| PUT    | `/Properties`         | `PowerUser` or `Admin`.                                            |
+| DELETE | `/Properties`         | `PowerUser` or `Admin`.                                            |
+| GET    | `/RefDataProperties`  | Any signed-in user. Read-only — it returns the unified property + value view shown on `/variables`; there is no POST/PUT/DELETE on this controller. |
 
-| Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/Properties`                     | (any)                                                             |
-| GET    | `/Properties/id={id}`             | (any)                                                             |
-| POST   | `/Properties`                     | `PowerUser` or `Admin`                                            |
-| PUT    | `/Properties`                     | `PowerUser` or `Admin`                                            |
-| DELETE | `/Properties`                     | `PowerUser` or `Admin`                                            |
+## Access control (`/AccessControl`)
 
-> `/RefDataProperties` exists too, but it is **read-only** — it returns
-> the unified property + value view shown on `/variables`. All writes
-> use `/Properties`.
+Access control is replaced atomically with one `PUT`. To add an entry,
+include it in the new privilege list; to remove one, omit it.
 
-### Access control (`/AccessControl`)
+| Method | Endpoint                     | Privilege required                                                                                    |
+| ------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/AccessControl`             | Any signed-in user who can resolve the object; the response also reports whether *you* can edit it / are an owner / can read secrets. |
+| GET    | `/AccessControl/SearchUsers` | Any signed-in user — there is no additional authorization check on this lookup.                        |
+| PUT    | `/AccessControl` (environment) | Environment **Write**, **Owner**, or `Admin`. Owner is an independent route to this right, not an extra requirement on top of Write. |
+| PUT    | `/AccessControl` (project)     | Project **Write** or `Admin`. Project **Owner** alone is **not** sufficient.                             |
+| PUT    | `/AccessControl` (granting Read Secrets, environment) | Caller must already hold **Read Secrets**, **Owner**, or `Admin` on that environment.        |
+| PUT    | `/AccessControl` (granting Read Secrets, project)     | Caller must be that project's **Owner**, or `Admin`. Project **Write** alone is **not** sufficient to grant Read Secrets. |
 
-Access control is replaced atomically with one PUT. To add an entry,
-include it in the new privilege list. To remove one, omit it. There
-is no separate POST or DELETE.
+Owner-count enforcement (cannot drop to zero owners, cannot exceed two)
+applies **only to environments** — there is no equivalent cap enforced
+for project owners.
 
-| Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/AccessControl`                  | (any)                                                             |
-| GET    | `/AccessControl/SearchUsers`      | (any)                                                             |
-| PUT    | `/AccessControl`                  | For environments: `Environment Write`, `Owner (Env)`, or `Admin`. For projects: `Project Write` or `Admin` (the Owner privilege alone does **not** grant edit-access-control on a project — Write is required). Granting `Read Secrets` additionally requires that the caller already holds it. Refuses to drop the environment from a non-zero owner count to zero, or to leave more than two owners. |
+## Daemons (`/RefDataDaemons`, `/ServerDaemons`)
 
-### Daemons (`/RefDataDaemons`, `/ServerDaemons`)
+| Method | Endpoint                              | Privilege required                                                |
+| ------ | -------------------------------------- | ------------------------------------------------------------------- |
+| GET    | `/RefDataDaemons`                     | Any signed-in user.                                                |
+| POST   | `/RefDataDaemons`                     | `PowerUser` or `Admin`.                                            |
+| PUT    | `/RefDataDaemons`                     | `PowerUser` or `Admin`.                                            |
+| DELETE | `/RefDataDaemons`                     | `Admin` only.                                                      |
+| GET    | `/ServerDaemons/{serverId}`, `/ServerDaemons/by-daemon/{daemonId}` | Any signed-in user.                          |
+| POST/DELETE | `/ServerDaemons` (attach/detach) | `PowerUser` or `Admin`.                                            |
 
-| Method      | Endpoint                              | Privilege required                                                |
-| ----------- | ------------------------------------- | ----------------------------------------------------------------- |
-| GET         | `/RefDataDaemons`                     | (any)                                                             |
-| POST        | `/RefDataDaemons`                     | `PowerUser` or `Admin`                                            |
-| PUT         | `/RefDataDaemons`                     | `PowerUser` or `Admin`                                            |
-| DELETE      | `/RefDataDaemons/{id}`                | `Admin` only                                                      |
-| POST/DELETE | `/ServerDaemons` (attach/detach)      | `PowerUser` or `Admin`                                            |
-
-### Scripts (`/RefDataScripts`)
+## Scripts (`/RefDataScripts`)
 
 The Scripts API only supports list + edit; create and delete are not
-exposed. The list endpoint uses PUT (it accepts a paged-data
-operator body) — there is no GET on this controller.
+exposed. The list endpoint uses `PUT` (it accepts a paged-data operator
+body); there is no `GET` on this controller.
 
 | Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| PUT    | `/RefDataScripts`                 | (any) — paged list                                                |
-| PUT    | `/RefDataScripts/edit`            | `PowerUser` or `Admin`                                            |
+| ------ | ---------------------------------- | ------------------------------------------------------------------- |
+| PUT    | `/RefDataScripts`                 | Any signed-in user — paged list, no additional check.              |
+| PUT    | `/RefDataScripts/edit`            | `PowerUser` or `Admin`.                                            |
 
-### Running a bundle (`/MakeLikeProd`)
+## Bundles (`/MakeLikeProd`, `/BundledRequests`)
 
-The endpoint name is historical — the current brand is "running a
-bundle".
+The `/MakeLikeProd` endpoint name is historical — the current brand is
+"a bundle"; see [Bundles](Bundles).
 
-| Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/MakeLikeProd/DataBackups`       | (any)                                                             |
-| GET    | `/MakeLikeProd/NotifyEmailAddress`| (any)                                                             |
-| PUT    | `/MakeLikeProd`                   | `Owner (Env)` or `Admin`. Refuses if the target is a production environment. |
+| Method | Endpoint                                 | Privilege required                                                |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------- |
+| GET    | `/MakeLikeProd/DataBackups`              | Any signed-in user.                                                |
+| GET    | `/MakeLikeProd/NotifyEmailAddress`       | Any signed-in user.                                                |
+| PUT    | `/MakeLikeProd` (run a bundle)            | Target environment **Owner** or `Admin`. Rejected outright if the target environment is flagged production, regardless of privilege. |
+| GET    | `/BundledRequests`, `/BundledRequests/RequestsForBundle` | Any signed-in user.                                  |
+| POST   | `/BundledRequests` (add a step)          | Owning project **Write**.                                          |
+| PUT    | `/BundledRequests` (edit a step)         | Owning project **Write**.                                          |
+| DELETE | `/BundledRequests` (delete a step)       | Owning project **Write** — looked up from the step's project, not just any signed-in user. |
 
-### Reset App Password (`/ResetAppPassword`)
+## Reset app password (`/ResetAppPassword`)
 
-| Method | Endpoint                          | Privilege required                                                |
-| ------ | --------------------------------- | ----------------------------------------------------------------- |
-| PUT    | `/ResetAppPassword`               | (any) — but only succeeds for Endur environments and only if the calling user is registered as an app user on the environment. |
+| Method | Endpoint                    | Privilege required                                                                          |
+| ------ | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| PUT    | `/ResetAppPassword/ForUser`  | Environment **Write**, **Owner**, or `Admin`, and only succeeds for Endur-enabled environments where the calling user is registered as an app user on that environment. |
 
 ## Two cross-cutting rules to remember
 
-1. **A grant cannot exceed the granter.** If the calling user does
-   not hold `Read Secrets` on an environment, they cannot grant
-   `Read Secrets` to anyone else. The API returns 403.
-2. **The last environment Owner cannot be removed.** Add the new
-   Owner first, then remove the old one. There is also a hard cap of
-   two Owners per environment.
+1. **Environment Write and Owner are independent routes to the same
+   modify rights** (including editing that environment's access list).
+   **Project Write and Owner are not equivalent** — Owner alone does
+   not let you edit a project or its access list; you need Write.
+2. **A grant cannot exceed the granter**, but the specific rule differs
+   by resource: on an environment, the granter needs Read Secrets (or
+   Owner/Admin) themselves; on a project, the granter needs to be that
+   project's Owner (or Admin) — project Write alone is not enough to
+   grant Read Secrets.
 
 For the user-friendly version of all of this (with worked scenarios
 and the "I want to…" table), see

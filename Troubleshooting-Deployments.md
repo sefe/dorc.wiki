@@ -71,21 +71,24 @@ If you suspect a stuck lock, the Monitor logs will say so explicitly
 
 ## Deployment fails with "Access is denied" on a target server
 
-The deploy account isn't authorised on the target.
+The deployment identity isn't authorised for what this component is
+trying to do on the target.
 
 **Check:**
 
-1. The deploy account is a **Local Administrator** on the target
-   server. The account used is whichever `DORC_NonProdDeployUsername`
-   or `DORC_ProdDeployUsername` is configured on `/configuration` —
-   the same one for every environment of that prod / non-prod kind.
-2. The deploy account has the four required user-rights assignments
-   on the target: *Act as part of the OS*, *Create a token object*,
-   *Log on as a batch job*, *Replace a process-level token*.
-3. The deploy account's password isn't expired / locked. Test by
-   logging in with it on the target.
+1. The deployment identity has the specific rights your project's
+   component needs on the target server — see
+   [Deployment Identities](Deployment-Identities) for the
+   least-privilege expectation; don't assume it needs (or already
+   has) local Administrator.
+2. The identity has the required local user-rights assignments on the
+   target for the kind of operation being performed (for example,
+   *Log on as a batch job* for scheduled/service-style operations).
+3. The identity's credential isn't expired or locked — check this
+   with whoever manages that identity/account rather than by signing
+   in with it directly.
 
-See [Deploy Account](Deploy-Account).
+See [Deployment Identities](Deployment-Identities).
 
 ---
 
@@ -95,15 +98,13 @@ Symptoms include `Access is denied`, `WinRM cannot complete the
 operation`, or auth failures when one PowerShell step opens a
 session into another server.
 
-**Fix.** Configure CredSSP delegation in Group Policy on the DOrc
-node:
-
-- *Allow delegating fresh credentials* — `wsman/*`,
-  `wsman/*.<your.domain>`.
-- *Allow delegating fresh credentials with NTLM-only server
-  authentication* — `wsman/*.<your.domain>`.
-
-See [Deployment Node Setup](Deployment-Node-Setup).
+**This is a credential-delegation ("double-hop") issue.** Fixing it
+means configuring delegation scoped to the actual hosts involved,
+which is a decision for whoever manages Group Policy / security
+configuration for your DOrc nodes — see
+[Deployment Node Setup](Deployment-Node-Setup) for why this page
+doesn't publish specific delegation settings, and route this to that
+team rather than applying a broad delegation change yourself.
 
 ---
 
@@ -183,13 +184,17 @@ You'll need to sign out and back in once you've been added.
 
 ---
 
-## The DOrc.Cmdlet PowerShell module gets `401 Unauthorized` on every call
+## The DOrc.Cmdlet PowerShell module fails to sign in, or a call returns `401 Unauthorized`
 
-Your bearer token is missing or expired.
+Your session token is missing, expired, or the module can't reach
+your identity provider.
 
-**Fix.** Refresh the token (e.g. through Postman's OAuth2 helper
-against your DOrc Entra app) and call `Set-DOrcBearerToken -Token
-$jwt` again before re-running the cmdlet.
+**Fix.** Re-run the cmdlet — `Export-DOrcProperties` /
+`Import-DOrcProperties` sign in automatically via
+`Connect-DOrcIdentityServer` if no token is set. If sign-in itself is
+failing, check `Get-DOrcIdentityServerConfig` (or set it explicitly
+with `Set-DOrcIdentityServerConfig`) and confirm the authority/client
+ID match what your DOrc instance expects.
 
 See
 [Bulk Variable Management (PowerShell)](Bulk-Variable-Management-%28PowerShell%29).
@@ -212,18 +217,15 @@ you click Deploy.
 
 ## "The system administrator has set policies to prevent this installation"
 
-Windows Installer is policy-restricted on the deployment node.
+Windows Installer or Software Restriction Policy is restricting
+installs on the deployment node — this is very likely intentional
+platform hardening rather than a misconfiguration.
 
-**Fix.** On the DOrc node, configure Local Group Policy:
-
-- *Computer Configuration → Administrative Templates → Windows
-  Components → Windows Installer*: set *Disable Windows Installer*
-  to **Never**.
-- *Computer Configuration → Windows Settings → Security Settings →
-  Software Restriction Policies*: create a new policy applying
-  *Enforcement* to **all users except local administrators**.
-
-See [Deployment Node Setup](Deployment-Node-Setup).
+**This page does not publish instructions for relaxing that policy.**
+Route this to whoever manages Group Policy / security configuration
+for your DOrc nodes so they can add a properly scoped, reviewed
+exception if this node genuinely needs to run installers — see
+[Deployment Node Setup](Deployment-Node-Setup).
 
 ---
 
@@ -232,18 +234,9 @@ See [Deployment Node Setup](Deployment-Node-Setup).
 You don't have **Write** on the project, or you're attempting an
 endpoint that's Admin-only.
 
-**Quick map:**
-
-- `PUT /RefData` (full project + components): **Write** on the
-  project, or Admin.
-- `POST /RefData` (create project + components in one shot): Admin
-  only. Use `POST /RefDataProjects` first if you only have
-  PowerUser.
-- `DELETE /RefDataProjects/{id}`: Admin, or PowerUser with **Write**
-  on the project.
-
-See [API Privilege Reference](API-Privilege-Reference) and
-[REST API Reference](REST-API-Reference).
+See [Roles & Access Control](Roles-%26-Access-Control) and
+[REST API Reference](REST-API-Reference) (and Swagger, for the exact
+current contract) for what each endpoint requires.
 
 ---
 
@@ -255,9 +248,9 @@ See [API Privilege Reference](API-Privilege-Reference) and
   existing Owner of the environment, or an Admin.
 - **Per-project access.** A user who holds the project's Owner
   privilege, or an Admin.
-- **Platform issues — Monitor down, HA coordination-layer outage,
-  deploy account password rotation.** Whoever operates the DOrc
-  instance.
+- **Platform issues — Monitor down, HA coordination outage,
+  deployment identity credential rotation.** Whoever operates the
+  DOrc instance.
 
 To look up who did what (and when), see
 [Audit & History](Audit-and-History).

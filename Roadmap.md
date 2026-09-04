@@ -1,102 +1,52 @@
-# Roadmap: Developer Portal with Continuous Deployment
+# Roadmap
 
-This page is the forward-looking strategy for DOrc — where it's
-heading beyond what's described elsewhere on the wiki. If you're
-trying to use DOrc *today*, the relevant pages are
-[Architecture](Architecture),
-[Deploying a Build](Deploying-a-Build) and
+**DOrc does not currently publish a committed roadmap with dates,
+guaranteed features, or version targets.** If you're trying to use
+DOrc *today*, the relevant pages are [Architecture](Architecture),
+[Deploying a Build](Deploying-a-Build), and
 [Roles & Access Control](Roles-%26-Access-Control).
 
-The strategy turns DOrc from a deployment engine into a self-service
-**developer portal**, with infrastructure-as-code, container, and
-AI-assisted automation layered on top.
+## Where to see what's actually planned
 
----
+The only current, verifiable source for planned work is the
+repository itself:
 
-## Phase 1 — Developer portal foundation & Terraform Runner
+- **[GitHub issues](https://github.com/sefe/dorc/issues)** — the
+  live list of reported bugs and proposed work. Filter or search
+  there for anything you're curious about; an issue existing doesn't
+  mean it's committed to, only that it's been raised.
+- **[GitHub milestones](https://github.com/sefe/dorc/milestones)** —
+  used, when they exist, to group issues into a tracked release of
+  work. At the time of writing there are no open milestones — check
+  the link directly rather than relying on this page, since that can
+  change at any time.
+- **[Release Notes](Release-Notes)** — what has actually shipped, per
+  release.
 
-**Goal.** Make DOrc the central developer portal, with a Terraform
-Runner as the next major capability.
+## How proposals become public roadmap items
 
-**What we're shipping:**
+Ideas are not roadmap commitments until they are represented by a
+public issue and, where appropriate, assigned to a public milestone.
+This page deliberately does not reproduce private planning themes or
+speculate about features that have not entered that public process.
 
-- **Service catalog.** A unified inventory of APIs, services, and
-  infrastructure components, tagged with ownership, lifecycle stage
-  and compliance status.
-- **Terraform Runner.** Direct execution of Terraform from DOrc, with
-  preconfigured workspace templates for AWS / Azure / GCP,
-  policy-as-code guardrails, VCS-driven workflows (git integration),
-  and real-time run logs / state synchronisation.
-- **CI/CD integration.** Maintain parity with existing pipelines
-  (GitHub Actions, Azure DevOps) so this layers on top of, not in
-  place of, your current setup.
+Terraform support that exists today is current functionality, not a
+roadmap item — see [Architecture](Architecture) and
+[Projects and Components](Projects-and-Components). Any proposed
+extension belongs in the public issues and milestones linked above.
 
----
+## What this page does not promise
 
-## Phase 2 — Cloud-native transition & containerisation
+- It does not promise that any listed theme will be built.
+- It does not promise a timeline for anything.
+- It does not promise that today's workflows, once new capabilities
+  land, will be unaffected — check release notes for each version you
+  adopt, per [Release and Upgrade Guide](Release-and-Upgrade-Guide).
 
-**Goal.** Move DOrc workloads onto cloud and container-based runtimes.
+## Related
 
-**What we're shipping:**
-
-- **Kubernetes migration.** Containerised DOrc components (Docker),
-  standardised deployment with Helm charts, multi-cloud-ready (EKS /
-  AKS / GKE).
-- **Observability & governance.** Centralised monitoring with
-  Prometheus and Grafana, cost optimisation via resource tagging and
-  auto-scaling.
-
----
-
-## Phase 3 — Community adoption & ecosystem growth
-
-**Goal.** Expand adoption and grow an ecosystem around the portal.
-
-**What we're shipping:**
-
-- **Self-service developer experience.** Low-code IaC templates for
-  environment provisioning. Production-readiness scorecards.
-- **Partner integrations.** A marketplace for verified Terraform
-  modules. A plugin ecosystem for monitoring / security / cost tools.
-
----
-
-## Phase 4 — Continuous optimisation
-
-**Goal.** Use AI and feedback to keep improving.
-
-**What we're shipping:**
-
-- **AI-driven insights.** Cost anomaly detection. Drift remediation
-  with auto-generated pull requests.
-- **Feedback-driven roadmap.** Quarterly developer surveys, plus
-  community governance through a Technical Steering Committee (TSC).
-
----
-
-## Status
-
-This page sketches direction, not dates. For the canonical list of
-what is in flight and what is queued, see
-[GitHub issues](https://github.com/sefe/dorc/issues) and
-[milestones](https://github.com/sefe/dorc/milestones) on the
-`sefe/dorc` repo. For what just shipped, see
-[Release Notes](Release-Notes).
-
----
-
-## What this means for users today
-
-- The current deployment workflow on `/deploy` and `/monitor-requests`
-  is not changing. New capabilities (Terraform Runner, containerised
-  components) are additive — existing PowerShell-based projects
-  keep working as they do.
-- Terraform components are configurable today on `/projects` (see
-  the *ComponentType* field on a component). If you're starting a
-  new infrastructure piece and you have a choice, Terraform is the
-  strategic direction.
-- HA Monitors are available now — see
-  [Monitor High Availability](Monitor-High-Availability).
-
-What just shipped: [Release Notes](Release-Notes).
-Where the day-to-day user view lives: [Home](Home).
+- [GitHub issues](https://github.com/sefe/dorc/issues)
+- [GitHub milestones](https://github.com/sefe/dorc/milestones)
+- [Release Notes](Release-Notes)
+- [Release and Upgrade Guide](Release-and-Upgrade-Guide)
+- [Home](Home)

@@ -79,14 +79,17 @@ Project(s)*, or there's no successful build yet. See
 
 ### Why is my deployment failing with "Access is denied" on the target?
 
-The deploy account isn't authorised on the target server. Local
-admin + the four user-rights-assignment privileges + an unexpired
-password. See [Deploy Account](Deploy-Account).
+The deployment identity isn't authorised on the target server —
+check its local rights and that its credential hasn't expired. See
+[Deployment Identities](Deployment-Identities).
 
 ### Why does a script fail when one server tries to talk to another?
 
-Classic double-hop. Configure CredSSP delegation on the DOrc node
-in Local Group Policy. See
+This is commonly a Windows authentication delegation ("double-hop")
+problem. Do not enable broad credential delegation as a generic fix.
+Work with the operators of your DOrc instance and your platform
+security team to diagnose the authentication path and apply the
+narrowest approved configuration. See
 [Deployment Node Setup](Deployment-Node-Setup).
 
 ### My change to a variable didn't apply to a deployment that's already running. Why?
@@ -162,9 +165,9 @@ clone. Standard users cannot. See [Environments](Environments).
 
 ### How do I refresh DEV from PROD?
 
-Run a bundle from the project's *Project Bundles* page. Requires
-you to be an Owner of the target (non-prod) environment. See
-[Running a Bundle](Running-a-Bundle).
+Run a bundle from the project's *Bundles* page. Requires you to be
+an Owner of the target (non-prod) environment. See
+[Bundles](Bundles).
 
 ### Can I rename a project?
 
@@ -210,21 +213,23 @@ the historical rows for that entity are preserved.
 
 ## DOrc.Cmdlet (PowerShell)
 
-### Why do I get 401 from every cmdlet call?
+### Why do I get 401, or a sign-in failure, from a cmdlet call?
 
-Your bearer token is missing or expired. Refresh it (Postman / your
-DOrc Entra app) and call `Set-DOrcBearerToken -Token $jwt` again.
+Your session token is missing, expired, or the module can't reach
+your identity provider. `Export-DOrcProperties` and
+`Import-DOrcProperties` call `Connect-DOrcIdentityServer -ApiUrl ...`
+automatically if no token is set, which discovers your identity
+provider from `<ApiUrl>/ApiConfig` and opens a browser sign-in window.
+If sign-in succeeds but every subsequent call still fails, your
+token's scope is most likely missing your DOrc instance's own API
+scope — see
+[Bulk Variable Management (PowerShell)](Bulk-Variable-Management-%28PowerShell%29)
+for the manual configuration sequence that fixes that.
 
-### Can I use Windows Integrated auth instead of a bearer token?
+### Can I use Windows Integrated auth instead of OAuth sign-in?
 
-Not in the current version of the module. JWT only.
-
-### Can I impersonate another user when calling DOrc from a script?
-
-Use `Set-DOrcImpersonateUser` to set the `X-Impersonate-User`
-header. It only has effect if the DOrc instance is configured to
-read it. The bearer token is still required and is what
-authenticates the caller.
+Not in the current version of the module — it authenticates via
+OAuth (interactive Authorization Code + PKCE) only.
 
 ---
 
@@ -232,27 +237,33 @@ authenticates the caller.
 
 ### How do I find out which DOrc version is running?
 
-`/about`. See [Release Notes](Release-Notes).
+`/about` currently redirects to the analytics dashboards rather than
+showing a version string — see [Release Notes](Release-Notes) for
+where version and release information actually lives today.
 
 ### What happens if a Monitor falls over mid-deployment?
 
-Failover is automatic in HA setups — another Monitor takes over
-within seconds. The in-flight request itself completes (or fails)
-on the Runner, independent of the Monitor. See
-[Monitor High Availability](Monitor-High-Availability).
+Another Monitor takes over that environment's *queued* work in HA
+setups — but the request that was actually in flight on the failed
+Monitor is **cancelled**, not left to finish; DOrc does not
+automatically resubmit it. See
+[Monitor High Availability](Monitor-High-Availability) for exactly
+when lock loss cancels a running deployment.
 
 ### Can I run multiple Monitors at once?
 
-Yes, in HA mode. Distributed locking guarantees one Monitor per
+Yes, in HA mode, provided Kafka-backed distributed locking is enabled
+and configured on every replica — it guarantees one Monitor per
 environment at a time. See
 [Monitor High Availability](Monitor-High-Availability).
 
-### How do I rotate the deploy account password?
+### How do I rotate the deployment identity's password?
 
-Update `DORC_NonProdDeployPassword` / `DORC_ProdDeployPassword` on
-`/configuration` (operator-only). Existing in-flight deployments
-finish on the old credentials; new requests use the new ones.
-Coordinate the AD password change so the two stay in sync.
+Update the corresponding configuration value on `/configuration`
+(operator-only). Existing in-flight deployments finish on the old
+credentials; new requests use the new ones. Coordinate the directory
+password change so the two stay in sync. See
+[Deployment Identities](Deployment-Identities).
 
 ---
 

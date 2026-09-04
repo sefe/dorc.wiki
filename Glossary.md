@@ -34,8 +34,7 @@ picker. See [Linking Azure DevOps Builds](Linking-Azure-DevOps-Builds).
 
 **Bundle** — A named, ordered sequence of pre-recorded operations on
 a project, typically used to refresh a non-prod environment from
-prod. See [Bundled Requests](Bundled-Requests) and
-[Running a Bundle](Running-a-Bundle).
+prod. See [Bundles](Bundles).
 
 **Component** — A node in a project's component tree. A component
 points at a PowerShell script (or a Terraform configuration) and
@@ -52,10 +51,13 @@ restore from. Sourced from the project's `SourceDatabase`.
 server and visible on its environments. The Monitor probes daemons
 for health. See [Daemons](Daemons).
 
-**Deploy account** — The Windows account the Runner uses to execute
-PowerShell on target servers. Configured per-environment (prod /
-non-prod) via `DORC_*Deploy*` config values. See
-[Deploy Account](Deploy-Account).
+**Deploy account** — Older name for what this wiki now calls a
+**Deployment identity** (see below).
+
+**Deployment identity** — The Windows account (or credential) the
+Runner or Terraform Runner uses to execute a deployment on target
+servers, configured per prod/non-prod pair at the DOrc instance level.
+See [Deployment Identities](Deployment-Identities).
 
 **Deployment Request (or just *request*)** — One unit of work in
 DOrc: project + environment + build + chosen components. Created on
@@ -76,16 +78,28 @@ PowerShell scripts most projects' components point at, in
 See [Generic Project Scripts](Generic-Project-Scripts).
 
 **HA (High Availability)** — A DOrc setup with multiple Monitor
-instances coordinating via RabbitMQ. See
+instances coordinating through Kafka-backed distributed locking (with
+a single-replica database-poll fallback when Kafka isn't enabled). See
 [Monitor High Availability](Monitor-High-Availability).
 
+**Kafka** — Optional distributed-coordination and event-notification
+platform. Backs Monitor HA locking and request-lifecycle/result
+events. Not required for a single-Monitor DOrc instance. See
+[Monitor High Availability](Monitor-High-Availability) and
+[Integrations](Integrations).
+
 **Make-Like-Prod (MLP)** — Deprecated brand for what is now
-[Running a Bundle](Running-a-Bundle). Still seen in the API surface
-(`/MakeLikeProd`) and older docs.
+[Bundles](Bundles). Still seen in the API surface (`/MakeLikeProd`)
+and older material.
 
 **Monitor** — DOrc service that picks up queued deployment requests
-and dispatches them to a Runner. Multiple instances can run together
-in HA mode.
+and dispatches them to a Runner or Terraform Runner. Multiple
+instances can run together in HA mode.
+
+**OAuth** — DOrc's recommended authentication scheme for the Web UI,
+API callers, and CLI tools. Windows authentication remains available
+for legacy compatibility. See
+[Authentication and API Clients](Authentication-and-API-Clients).
 
 **Owner** — Per-environment privilege. Owners administer the
 environment's access list and decide who can deploy and read
@@ -127,9 +141,17 @@ scripts on a node. Lives on each "DOrc deployment node".
 value is masked unless you have **Read Secrets** on the environment
 in question.
 
+**SignalR** — The mechanism the API uses to push live deployment
+status to the Web UI, so `/monitor-requests` updates without a page
+refresh. See [Architecture](Architecture).
+
 **SourceDatabase** — Per-project setting that tells DOrc which
 production database to look at when listing data backups for a
 bundle run.
+
+**Terraform Runner** — DOrc agent that executes Terraform plans for
+components configured as Terraform components, as an alternative to
+the PowerShell-based Runner. See [Architecture](Architecture).
 
 **Variable** — A named-value piece of configuration that scripts
 read at deploy time. Defined globally on `/variables`; valued
@@ -156,14 +178,16 @@ If you came across a term and want to dig deeper:
 
 | Term you read about                | Best page                                                  |
 | ---------------------------------- | ---------------------------------------------------------- |
-| *Project*, *Component*             | [REST API Reference](REST-API-Reference)                   |
+| *Project*, *Component*             | [Projects and Components](Projects-and-Components)         |
 | *Environment*, *Owner*             | [Environments](Environments)                               |
-| *Variable*, *Property override*    | [Managing Variable Values](Managing-Variable-Values)       |
+| *Variable*, *Property override*    | [Variables and Properties](Variables-and-Properties) · [Managing Variable Values](Managing-Variable-Values) |
 | *$DbServer_…$*, *$ServerNames_…$*  | [Built-in Environment Properties](Built-in-Environment-Properties) |
 | *Deploy*, *Request*                | [Deploying a Build](Deploying-a-Build)                     |
-| *Bundle*                           | [Running a Bundle](Running-a-Bundle) · [Bundled Requests](Bundled-Requests) |
+| *Bundle*                           | [Bundles](Bundles)                                          |
 | *Admin*, *PowerUser*, *Read Secrets* | [Roles & Access Control](Roles-%26-Access-Control)      |
 | *Audit*                            | [Audit & History](Audit-and-History)                       |
 | *Daemon*                           | [Daemons](Daemons)                                          |
-| *Deploy account*, *CredSSP*        | [Deploy Account](Deploy-Account)                            |
-| *Monitor*, *HA*                    | [Monitor High Availability](Monitor-High-Availability)     |
+| *Deployment identity*, *CredSSP*   | [Deployment Identities](Deployment-Identities) · [Deployment Node Setup](Deployment-Node-Setup) |
+| *Monitor*, *HA*, *Kafka*           | [Monitor High Availability](Monitor-High-Availability)     |
+| *OAuth*, *bearer token*            | [Authentication and API Clients](Authentication-and-API-Clients) |
+| *Terraform Runner*, *SignalR*      | [Architecture](Architecture)                                |

@@ -27,10 +27,10 @@ populating them, cloning them, owning them, and decommissioning them.
 ## Production vs non-production
 
 Every environment carries an `EnvironmentIsProd` flag set when it is
-created. The flag controls which deploy account the Runner uses
-(`DORC_ProdDeploy*` vs `DORC_NonProdDeploy*` — see
-[Deploy Account](Deploy-Account)) and whether **PowerUsers** can
-create / clone it. The flag is not changeable after creation.
+created. The flag controls which deployment identity the Runner uses
+(see [Deployment Identities](Deployment-Identities)) and whether
+**PowerUsers** can create / clone it. The flag is not changeable after
+creation.
 
 ## Creating an environment
 
@@ -168,5 +168,5 @@ even after deletion.
 - [Built-in Environment Properties](Built-in-Environment-Properties)
 - [Roles & Access Control](Roles-%26-Access-Control)
 - [Audit & History](Audit-and-History)
-- [Running a Bundle](Running-a-Bundle)
+- [Bundles](Bundles)
 - [Daemons](Daemons)

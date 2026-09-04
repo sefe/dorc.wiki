@@ -119,11 +119,11 @@ into. The node configuration is covered in
   environment's variables. Most failures are a missing
   `DropFolder`, server-type list, or DACPAC name.
 - **Module import / install failure.** The deployment node can't reach
-  the internal PowerShell repository. Check the node's PSRepository
+  the configured PowerShell module feed. Check the node's PSRepository
   registration and connectivity.
 - **"Suspect no admin rights on …" from `ControlServices.ps1`.** The
-  deploy account isn't a local administrator on the target. See
-  [Deploy Account](Deploy-Account).
+  deployment identity isn't a local administrator on the target. See
+  [Deployment Identities](Deployment-Identities).
 
 ## Contributing
 
@@ -138,5 +138,13 @@ The scripts repo accepts contributions. The conventions to follow are:
   safe).
 - Write `Write-Host` / `Write-Output` messages a release manager
   reading the deployment log can act on.
+
+When adding a new script, also extend the catalogue table above.
+
+## Related
+
+- [Projects and Components](Projects-and-Components)
+- [Deployment Node Setup](Deployment-Node-Setup)
+- [Deployment Identities](Deployment-Identities)
 
 When adding a new script, also extend the catalogue table above.

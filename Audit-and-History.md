@@ -1,9 +1,10 @@
 # Audit & History
 
-DOrc records everything that changes — variables, projects,
-environments, scripts, daemons, deployments, access lists. This page
-is the map of where to look when "something changed and I need to
-know who and when".
+DOrc records most of what changes — variables, projects, environments,
+scripts, daemons, deployments, and (for environments) access lists.
+This page is the map of where to look when "something changed and I
+need to know who and when" — and, just as important, the specific
+things that currently are **not** captured, listed near the bottom.
 
 There is no central monolith called "the audit log". Instead, DOrc
 spreads audit across a handful of pages so each one is fast and
@@ -19,8 +20,8 @@ focused on the kind of thing you're investigating.
 | What changed in a script's contents.                   | `/scripts/audit`, or the *History* control on the script row in `/scripts`. |
 | What changed about a daemon definition.                | `/daemons/audit`, or the daemon's row in `/daemons`.                       |
 | Who deployed how often, where, when.                   | `/about` analytics dashboards (deployments per project, environment usage, time patterns, user activity, durations). |
-| What changed about an environment (servers, access).   | The environment page's *History* tab.                                      |
-| What changed about a project's bundles.                | The project's bundles page → audit trail.                                  |
+| What changed about an environment's access list (Owner/Write/Read Secrets grants). | The environment page's *History* tab.       |
+| What changed about an *environment* (servers, databases, ownership). | The environment page's *History* tab.                        |
 | Daemon observations / probe results over time.         | The *Daemons* tab on the environment surfaces the latest probe; longer history is exposed via the daemon-observations API. |
 
 ## What every audit row records
@@ -82,14 +83,34 @@ down by environment.
 
 ## What audit does *not* capture
 
+Read this before relying on audit for a complete picture of who
+changed something:
+
+- **Bundle definitions are not audited.** Creating, editing, or
+  deleting a bundle step (`/BundledRequests`) does not write an audit
+  row today. If you need to know who changed a bundle's steps, you
+  currently have to ask, or check source-control-style records
+  outside DOrc if your team keeps any.
+- **Project-level access-control changes are not captured the same
+  way environment ones are.** DOrc's access-control history mechanism
+  only writes a history row when the secured object is an
+  *environment*. Changing who has Write/Read Secrets/Owner on a
+  *project* does not currently produce an equivalent audit entry.
 - **Read events.** DOrc does not record who *viewed* a variable or
-  ran a GET on the API. Only writes are audited.
-- **Run-time logs.** The PowerShell output of a deployment is on the
-  per-deployment view in `/monitor-requests`, not on the audit
-  pages.
+  ran a GET on the API. Only writes are audited, and only for the
+  entities listed above.
+- **Run-time logs.** The PowerShell/Terraform output of a deployment
+  is on the per-deployment view in `/monitor-requests`, not on the
+  audit pages.
 - **Log shipping.** Deployment logs may also be forwarded to a
   central logging platform if your organisation has one configured.
   Use that for cross-deployment trend analysis.
+
+If any of these gaps matter for a compliance or investigation need,
+treat DOrc's audit pages as a strong but incomplete record, and
+verify against the source code (or whoever operates your instance)
+before relying on an absence of an audit row as evidence that nothing
+changed.
 
 ## Common situations
 

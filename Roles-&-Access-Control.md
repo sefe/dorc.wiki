@@ -155,7 +155,7 @@ them.
 | --------------- | --------------------------------------------------------------------------------------------------------- |
 | **Write**       | Modify the project / environment, run deployments to it, edit its variables and components.              |
 | **Read Secrets**| See the values of secret-typed variables (passwords, keys, connection strings) attached to it.           |
-| **Owner**       | Do everything Write does, **plus** decide who else gets which privileges. Owners administer the access list. |
+| **Owner**       | On an **environment**: an independent path to the same modify rights as Write (deploy, edit variables/components, and edit the access list — including ownership), plus counts toward the environment's 1–2 owner cap. On a **project**: does **not** by itself grant modify or access-list-edit rights — those require **Write**; Owner instead controls who can grant **Read Secrets** on that project. See the notes below for exactly how this differs by resource type. |
 
 These are independent — for example, you can have **Write** on an environment
 without **Read Secrets**. You'll be able to deploy and edit, but secret
@@ -163,6 +163,23 @@ variables will appear masked.
 
 Admins implicitly hold all three privileges on everything; they don't need
 explicit grants.
+
+### Who can edit an access list — this differs by resource type
+
+- **Environment access lists** (including who is an Owner) can be edited by
+  anyone who holds **Write** on that environment, any existing **Owner** of
+  that environment, or an **Admin**. Write and Owner are two independent
+  routes to the same editing right — you don't need both.
+- **Project access lists** can be edited only by someone who holds **Write**
+  on that project, or an **Admin**. Holding only the **Owner** privilege on
+  a project, without Write, is **not** sufficient to edit that project's
+  access list.
+
+This means, in practice, that on an environment, **Write** is enough to
+change who else has access (including handing over ownership) — it is not
+an Owner-only or Admin-only action. On a project, only **Write** (or Admin)
+edits the access list; Owner plays a different role there — see the
+privilege-escalation guard below.
 
 ---
 
@@ -180,7 +197,10 @@ Rules of the road:
   responsibility clear.
 - Ownership is changed via the access-control dialog on the environment
   page. Every change is recorded in the environment's history for audit.
-- Only Admins and existing Owners can change ownership.
+- Anyone with **Write** on the environment can change its access list,
+  including who is an Owner — changing ownership is **not** restricted to
+  existing Owners and Admins, even though that's often who ends up doing it
+  in practice.
 
 There is no equivalent two-owner cap on projects — projects can have any
 number of users with the **Owner** privilege.
@@ -210,11 +230,20 @@ directory rather than by editing every environment.
 
 ### Privilege escalation guard
 
-A user who does not have **Read Secrets** on an environment cannot grant
-**Read Secrets** to anyone else, even if they otherwise have rights to edit
-the access list. DOrc rejects the change with an error. This prevents an
-Owner who has been kept out of secrets from quietly bringing themselves —
-or someone else — back in.
+Granting **Read Secrets** to someone else is gated, but the gate is
+different for environments and projects:
+
+- **On an environment**, you must already hold **Read Secrets** (or
+  **Owner**, or be **Admin**) on that environment yourself before you can
+  grant it to anyone else. Holding **Write** alone is not enough.
+- **On a project**, you must be an **Owner** of that project, or **Admin**,
+  before you can grant **Read Secrets** on it. Holding **Write** alone on a
+  project is not enough to grant Read Secrets, even though Write is enough
+  to edit the rest of that project's access list.
+
+DOrc rejects a disallowed grant with an error. This prevents someone who
+has been kept out of secrets from quietly bringing themselves — or someone
+else — back in.
 
 ---
 
@@ -229,8 +258,11 @@ or someone else — back in.
 | Edit a project's components or scripts                        | **Write** on that project.                                                                               |
 | Add or change a non-secret variable on an environment         | **Write** on that environment.                                                                           |
 | Reveal the value of a secret variable                         | **Read Secrets** (or **Owner**) on the environment that holds it.                                        |
-| Add a teammate to an environment's access list                | **Owner** on that environment, or the **Admin** role.                                                    |
-| Hand environment ownership over to someone else               | **Owner** on the environment, or the **Admin** role.                                                     |
+| Add a teammate to an environment's access list                | **Write** or **Owner** on that environment, or the **Admin** role.                                        |
+| Add a teammate to a project's access list                     | **Write** on that project, or the **Admin** role (project **Owner** alone is not enough).                |
+| Hand environment ownership over to someone else               | **Write** or **Owner** on the environment, or the **Admin** role.                                          |
+| Grant Read Secrets on an environment to someone else            | **Read Secrets** (or **Owner**) on that environment yourself first, or the **Admin** role.                |
+| Grant Read Secrets on a project to someone else                 | **Owner** of that project, or the **Admin** role (project **Write** alone is not enough).                 |
 | Create a new project                                          | The **PowerUser** role (or **Admin**).                                                                   |
 | Create a new non-production environment                       | The **PowerUser** role (or **Admin**).                                                                   |
 | Create a new production environment                           | The **Admin** role.                                                                                      |

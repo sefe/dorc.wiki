@@ -3,9 +3,12 @@
 This wiki is primarily for **users** of DOrc. If you're here to work
 on DOrc itself — the API, the website, the Monitor, or the Runner —
 the authoritative setup guide is the
-[`README.md`](https://github.com/sefe/dorc/blob/master/README.md) in
-the [`sefe/dorc`](https://github.com/sefe/dorc) repository. This
-page is a signpost.
+[`README.md`](https://github.com/sefe/dorc/blob/main/README.md) and
+[`CONTRIBUTING.md`](https://github.com/sefe/dorc/blob/main/CONTRIBUTING.md)
+in the [`sefe/dorc`](https://github.com/sefe/dorc) repository. This
+page is a signpost; see
+[Development and Build](Development-and-Build) for a wiki-side summary
+of prerequisites and common commands.
 
 ## Source code
 
@@ -15,22 +18,17 @@ page is a signpost.
 
 ## High-level shape
 
-DOrc has four cooperating services and a database. See
-[Architecture](Architecture) for an overview at the
+See [Architecture](Architecture) for an overview at the
 deployment-engine level, or the README for the developer view.
 
 ## Build, run, contribute
 
-All in the [README](https://github.com/sefe/dorc/blob/master/README.md):
-
-- Prerequisites (.NET 8 SDK, .NET Framework 4.8 SDK, SQL Server,
-  Node.js, WiX).
-- `dotnet build Dorc.sln` plus `npm install && npm run build` in
-  `src/dorc-web`.
-- Running the API and the Web UI locally.
-- Test setup (xUnit / NUnit / K6).
-
-For contribution conventions and licensing, see `CONTRIBUTING.md` in
-the repo.
+- [Development and Build](Development-and-Build) — prerequisites,
+  build/test commands, and generated-client regeneration, summarized
+  from the current repository manifests and workflows.
+- [`README.md`](https://github.com/sefe/dorc/blob/main/README.md) —
+  the authoritative setup guide.
+- [`CONTRIBUTING.md`](https://github.com/sefe/dorc/blob/main/CONTRIBUTING.md) —
+  contribution conventions and licensing.
 
 For the *what* and *why* of DOrc, go back to [Home](Home).
