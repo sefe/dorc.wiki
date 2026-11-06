@@ -87,6 +87,66 @@ Confirm in the dialog. DOrc creates the request and returns a **request
 ID**. The page jumps to the live status view for the new request, and
 the same request appears on `/monitor-requests` immediately.
 
+## Deploying a Build Bundle (`bundle.json`)
+
+Some multi-pipeline projects publish a single **build bundle** pipeline
+(for example, `<AppName>.Bundle`) whose drop artifact contains a
+`bundle.json` manifest mapping individual DOrc components to their own
+component build definitions and build numbers:
+
+```json
+{
+  "items": [
+    {
+      "Component": "010 - Database Deploy",
+      "BuildDefinition": "MyApp.Database",
+      "Build": "MyApp.Database_release_26.11.06.1"
+    },
+    {
+      "Component": "020 - Web API",
+      "BuildDefinition": "MyApp.WebApi",
+      "Build": "MyApp.WebApi_release_26.11.06.4"
+    },
+    {
+      "Component": "030 - Web Portal",
+      "BuildDefinition": "MyApp.Web",
+      "Build": "MyApp.Web_release_26.11.06.2"
+    }
+  ]
+}
+```
+
+> **Build Bundles (`bundle.json`) vs. Project Bundles (Make-Like-Prod):**
+> A `bundle.json` build artifact pins a release bill-of-materials across
+> multiple component pipelines and is deployed from the standard
+> `/deploy` page (including to **Production** environments, provided the
+> referenced component builds are pinned/retained). By contrast, a
+> [Project Bundle (Make-Like-Prod)](Bundles) is a multi-step environment
+> refresh workflow (data backup restore + copy-builds) that can only
+> target non-production environments.
+
+### How DOrc processes a `bundle.json` build
+
+1. **Detection:** When you select a build definition containing `Bundle`
+   in its name (or a file-share drop containing `bundle.json`), DOrc
+   inspects the build's `drop` artifact for `bundle.json` (supporting
+   both Azure DevOps Server Container `.zip` artifacts, GitHub Actions
+   `.zip` artifacts, and UNC file-share drops).
+2. **Component filtering & ordering:** DOrc expands the components you
+   ticked on `/deploy` and matches them against `items` in
+   `bundle.json`, preserving your project's component execution order.
+   You can select all components in the bundle or tick only a subset.
+3. **Per-component build validation & expansion:** DOrc groups the
+   matched items by their target `(BuildDefinition, Build)`, validates
+   that each referenced component build exists (and is **pinned** if
+   deploying to a Production or Secure environment), resolves each
+   component build's own `$DropFolder$`, and queues a separate
+   deployment request per component build.
+4. **Fail-fast validation:** If any selected component's referenced
+   build has been deleted/purged or is not pinned when required, DOrc
+   rejects the submission immediately with an error naming the missing
+   build before queuing any requests.
+
 ## Tracking the request
 
 `/monitor-requests` is the home for live and historical deployments.

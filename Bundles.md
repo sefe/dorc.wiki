@@ -15,6 +15,13 @@ environments from PROD without running through every step by hand.
 > was the original name; you'll still see it in the API surface
 > (`/MakeLikeProd`) and in some older material. The current name is
 > just "a bundle".
+>
+> **Looking for `bundle.json` build bundles?** If your CI pipeline
+> publishes a `bundle.json` artifact that maps components to individual
+> component builds (e.g. `MyApp.Bundle`), that is a **Build Bundle**
+> deployed via the standard `/deploy` screen (and supported for both
+> non-prod and prod). See
+> [Deploying a Build — Deploying a Build Bundle (`bundle.json`)](Deploying-a-Build#deploying-a-build-bundle-bundlejson).
 
 This page combines what used to be split across "Running a Bundle" and
 "Bundled Requests" — defining, running, and tracking a bundle.
