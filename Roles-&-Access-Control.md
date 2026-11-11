@@ -248,21 +248,21 @@ someone else — back in.
 | Deploy a build to a non-production environment                | **Write** or **Owner** on that environment (or on the project).                                          |
 | Deploy a build to a production environment                    | **Write** or **Owner** on that environment (or on the project).                                          |
 | Queue a Bundle Request (Make Like Prod) on an environment     | **Write** or **Owner** on that target environment (or **Admin**), and the target environment must be **non-production**. |
-| Delete a non-production environment                           | **Owner** of that environment (or **Admin**) — `Write` alone is not sufficient.                          |
-| Delete a production environment                               | The **Admin** role (`Owner` cannot delete a production environment).                                     |
+| Delete an environment                                         | **Owner** of that environment (or **Admin**) — `Write` alone is not sufficient.                          |
 | Approve a Production Terraform plan                           | **Write** or **Owner** on the environment (or **Admin**), **and** you must not be the user who submitted the deployment request (4-eyes rule). |
 | Attach, edit, or delete a Server / Database / Container attached to environments | **Write** or **Owner** on **every** environment that resource is attached to (plus the target environment when attaching, or **Admin**). |
 | Edit a project's components or scripts                        | **Write** or **Owner** on that project (or **Admin**).                                                   |
-| Add or change a non-secret variable on an environment         | **Write** or **Owner** on that environment (or **Admin**).                                               |
+| Create a new variable definition (including `Secure = true`) or set/update a secret or non-secret variable on an environment | **Write** or **Owner** on that environment (or **PowerUser** / **Admin**). You do **not** need **Read Secrets** to create a secret variable or set its value on your environment (write-without-read), though its value stays masked on readback unless you hold explicit **Read Secrets**. |
+| Edit or delete an existing global variable definition (`PUT / DELETE /Properties`) | The **PowerUser** role (or **Admin**).                                                   |
 | Reveal the value of a secret variable                         | Explicit **Read Secrets** on the environment that holds it (`Read Secrets` is never implied by `Owner` or `Admin`). |
 | Add a teammate with `Write` to an environment or project access list | **Write** or **Owner** on that resource, or the **Admin** role.                                   |
-| Add or change an `Owner` on an environment or project         | **Owner** of that resource, or the **Admin** role (`Write` alone is not enough).                         |
-| Grant `Read Secrets` on an environment or project             | **Owner** **and** explicit **Read Secrets** on that resource yourself first, or the **Admin** role.      |
+| Add or change an `Owner` or `Deny` entry on an environment or project | **Owner** of that resource, or the **Admin** role (`Write` alone is not enough).                 |
+| Grant or revoke `Read Secrets` on an environment              | **Owner** of that environment, the **Admin** role, or a user with **Write** who **already holds explicit `Read Secrets`** on that environment. |
 | Create a new project                                          | The **PowerUser** role (or **Admin**).                                                                   |
-| Create a new non-production environment                       | Just a DOrc login (self-service for any authenticated user).                                             |
+| Create a new non-production environment                       | The **PowerUser** role (or **Admin**).                                                                   |
 | Create a new production environment                           | The **Admin** role.                                                                                      |
-| Clone an environment                                          | **Write** or **Owner** on the source environment, or the **PowerUser** / **Admin** role.                 |
-| Create or edit a variable definition / script / daemon        | The **PowerUser** role (or **Admin**).                                                                   |
+| Clone an environment                                          | **Owner** on the source environment, or the **PowerUser** / **Admin** role.                              |
+| Create or edit a script / daemon                              | The **PowerUser** role (or **Admin**).                                                                   |
 | Make platform-wide changes / fix anything                     | The **Admin** role.                                                                                      |
 
 ---
@@ -278,16 +278,13 @@ A few of the most common reasons:
   DOrc reads your roles and group SIDs from your sign-in token. If you were
   just added to an Entra group, you need a fresh sign-in for it to take
   effect.
-- **A secret value is masked, even though you can edit the environment.**
-  **Write** and **Read Secrets** are separate privileges. Ask the Owner to
-  add **Read Secrets** for you (and remember they can only do it if they
-  have it themselves).
+- **A secret value is masked, even though you can edit the environment or just set the secret value yourself.**
+  **Write** and **Read Secrets** are separate privileges: **Write** (or **Owner**) lets you create secret variables and set/update their values on your environment (write-without-read), but reading decrypted secret values always requires an explicit **Read Secrets** grant. Ask an **Owner** (or **Admin**) to grant **Read Secrets** for you.
 - **You're trying to remove the last Owner of an environment.** That's
   blocked by design. Add the new Owner first, then remove the old one.
-- **You're trying to grant Read Secrets without having it yourself.** Also
-  blocked. The Owner who issues the grant must hold the privilege.
-
-- **You're trying to delete an environment with only `Write` access, or delete a Production environment without `Admin`.** Deleting a non-production environment requires **Owner** (or **Admin**), and deleting a **Production** environment is strictly **Admin**-only. (Bundle Requests on non-production environments are open to both **Write** and **Owner**, and are blocked on **Production** environments.)
+- **You're trying to grant `Read Secrets` with only `Write` access (and without holding `Read Secrets` yourself).**
+  Granting or revoking **Read Secrets** requires being an **Owner** of the environment, an **Admin**, or already holding explicit **Read Secrets** (+ **Write**) on it.
+- **You're trying to delete an environment with only `Write` access.** Deleting an environment requires **Owner** (or **Admin**). (Bundle Requests on non-production environments are open to both **Write** and **Owner**, and are blocked on **Production** environments.)
 - **You're trying to edit or delete a Server, Database, or Container that is
   shared with another environment.** When an infrastructure record is
   attached to multiple environments, you must hold **Write** or **Owner** on

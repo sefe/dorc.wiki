@@ -46,21 +46,20 @@ and the project model's component list.
 | GET    | `/RefDataEnvironments`                      | Any signed-in user.                                                |
 | GET    | `/RefDataEnvironments/GetAllEnvironmentNames` | Any signed-in user.                                              |
 | GET    | `/RefDataEnvironments/IsEnvironmentOwner`   | Any signed-in user.                                                |
-| POST   | `/RefDataEnvironments` (non-prod)           | Any signed-in user (self-service; creator is granted `Owner \| Write`, without `ReadSecrets`). |
+| POST   | `/RefDataEnvironments` (non-prod)           | `PowerUser` or `Admin` (creator is granted `Owner`, without `ReadSecrets`). |
 | POST   | `/RefDataEnvironments` (production)         | `Admin` only.                                                      |
-| PUT    | `/RefDataEnvironments`                      | Environment **Write**, **Owner**, or `Admin` (`EnvironmentIsProd` is immutable). |
-| DELETE | `/RefDataEnvironments` (non-prod)           | Environment **Owner** or `Admin`.                                  |
-| DELETE | `/RefDataEnvironments` (production)         | `Admin` only (`403` for non-Admin, even if Environment **Owner**). |
-| POST   | `/RefDataEnvironments/Clone`                | `PowerUser`, `Admin`, or source Environment **Write** / **Owner**. |
+| PUT    | `/RefDataEnvironments`                      | Environment **Write**, **Owner**, or `Admin` (renaming or changing `EnvironmentSecure` requires **Owner** or `Admin`; changing `EnvironmentIsProd` requires `Admin`). |
+| DELETE | `/RefDataEnvironments`                      | Environment **Owner** or `Admin` (`Write` alone is rejected with `403`). |
+| POST   | `/RefDataEnvironments/Clone`                | `PowerUser`, `Admin`, or source Environment **Owner** (copying infra from a `Prod` source requires `Admin`; `CopyPropertyValues = true` requires explicit `ReadSecrets` on the source environment). |
 
-## Variable values (`/PropertyValues`)
+## Variable values (`/PropertyValues`, `/RefDataScopedPropertyValues`, `/RefDataSearchPropertyValues`)
 
 | Method | Endpoint             | Privilege required                                                          |
 | ------ | ---------------------- | ------------------------------------------------------------------------------ |
-| GET    | `/PropertyValues/...` | Any signed-in user for non-secret values. Secure values (`Property.Secure = true`) require an **explicit `Read Secrets`** ACL grant (`Allow & 2`, `Deny == 0`) on the target environment (`Read Secrets` is never implied by `Admin`, `PowerUser`, `Owner`, or `Write`); otherwise they come back blank, or `403` if *every* requested value is secret. Global/unscoped secret values require `Admin`. |
-| POST   | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
-| PUT    | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
-| DELETE | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
+| GET    | `/PropertyValues/...` | Any signed-in user for non-secret values. Secure values (`Property.Secure = true`) require an **explicit `Read Secrets`** ACL grant (`Allow & 2`, `Deny == 0`) on the target environment (`Read Secrets` is never implied by `Admin`, `PowerUser`, `Owner`, or `Write`); otherwise they are masked (`Value = ""`). Global/unscoped secret values require `HasAccessToAllSecrets`. |
+| POST   | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`Admin` for global/unscoped values; `HasAccessToAllSecrets` for global secret values). **Write-without-read supported**: callers with Environment **Write** or **Owner** can set secret variable values (`Property.Secure = true`) without holding `Read Secrets`, and the response masks `Value = ""` unless the caller holds explicit `Read Secrets`. |
+| PUT    | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`Admin` for global/unscoped values; `HasAccessToAllSecrets` for global secret values). **Write-without-read supported** (response masks `Value = ""` for secret properties unless caller holds explicit `Read Secrets`). |
+| DELETE | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`Admin` for global/unscoped values). |
 
 ## Variable definitions (`/Properties`, `/RefDataProperties`)
 
@@ -68,7 +67,7 @@ and the project model's component list.
 | ------ | ---------------------- | ------------------------------------------------------------------- |
 | GET    | `/Properties`         | Any signed-in user.                                                |
 | GET    | `/Properties/id={id}` | Any signed-in user.                                                |
-| POST   | `/Properties`         | `PowerUser` or `Admin`.                                            |
+| POST   | `/Properties`, `/Properties/import` | `PowerUser`, `Admin`, or any user with Environment **Write** / **Owner** (`CanModifyEnvironment`) on at least one environment (enables self-service creation of non-secret or secret variable definitions). |
 | PUT    | `/Properties`         | `PowerUser` or `Admin`.                                            |
 | DELETE | `/Properties`         | `PowerUser` or `Admin`.                                            |
 | GET    | `/RefDataProperties`  | Any signed-in user. Read-only — it returns the unified property + value view shown on `/variables`; there is no POST/PUT/DELETE on this controller. |

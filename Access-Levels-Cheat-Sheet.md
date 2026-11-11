@@ -15,7 +15,7 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 - **Admin** — platform operators. Bypass every write/owner check (**except `Read Secrets`**, which is always explicit).
 - **PowerUser** — release engineers / senior engineers, granted by
   directory group. Can create projects, variable definitions, and shared reference data.
-- **(no role)** — every other signed-in user. Can read everything, self-service create non-production environments, and needs explicit per-resource grants to change existing resources or read secrets.
+- **(no role)** — every other signed-in user. Can read everything, self-service create variable definitions and set secret/non-secret variable values on environments where they hold **Write** or **Owner**, and needs explicit per-resource grants to change existing resources or read secrets.
 
 ## The shape of it
 
@@ -24,12 +24,13 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 | Read (projects, environments, audit, requests) | Everything.  | Everything.                                                     | Everything.                                           |
 | Deploy / edit an environment or project | Any.               | Only where they hold **Write** or **Owner**.                    | Only where they hold **Write** or **Owner**.          |
 | Queue a Bundle Request (`Make Like Prod`) | Any non-prod environment (blocked on Production environments). | Only non-prod environments where they hold **Write** or **Owner**. | Only non-prod environments where they hold **Write** or **Owner**. |
-| Delete an environment | Any environment (only Admin can delete Production environments). | Only **non-prod** environments where they are **Owner** (**Write** alone is not enough). | Only **non-prod** environments where they are **Owner** (**Write** alone is not enough). |
+| Delete an environment | Any environment. | Only environments where they are **Owner** (**Write** alone is not enough). | Only environments where they are **Owner** (**Write** alone is not enough). |
 | Attach, edit, or delete a shared Server, Database, Container, Cloud Resource, or API Registration | Any. | If unmapped: Yes (PowerUser). If mapped to environments: must hold **Write** or **Owner** on **every** mapped environment (plus the target environment when attaching). | If mapped to environments: must hold **Write** or **Owner** on **every** mapped environment (plus the target environment when attaching). |
 | Read secret variable values (`Property.Secure = true`) | Only where they hold an **explicit `Read Secrets`** ACL grant (`Admin` does not imply `Read Secrets`). | Only where they hold an **explicit `Read Secrets`** ACL grant (`Owner` does not imply `Read Secrets`). | Only where they hold an **explicit `Read Secrets`** ACL grant (`Owner` does not imply `Read Secrets`). |
-| Create a non-production environment | Yes. | Yes. | **Yes (self-service).** |
-| Create projects / variable definitions / scripts / daemons | Yes. | Yes.                                                            | No.                                                    |
-| Create or delete a production environment | Yes.             | No — Admin only.                                                | No — Admin only.                                       |
+| Create variable definitions (`POST /Properties`, including `Secure = true`) & set environment variable values (including write-without-read secrets) | Yes. | Yes (and can edit/delete global variable definitions). | **Yes** on environments where they hold **Write** or **Owner** (can create new variable definitions and set secret values without `Read Secrets`, though secret values remain masked on readback unless they hold explicit `Read Secrets`). |
+| Create a non-production environment | Yes. | Yes. | No (PowerUser or Admin; or **Clone** an environment where they are **Owner**). |
+| Create projects / scripts / daemons | Yes. | Yes.                                                            | No.                                                    |
+| Create a production environment | Yes.             | No — Admin only.                                                | No — Admin only.                                       |
 | Manage an environment's access list | Any.                   | Anywhere they hold **Write** or **Owner** on that environment (only **Owner** or **Admin** can change **Owner** or **Deny** bits; granting/revoking `Read Secrets` requires **Owner**, **Admin**, or existing `Read Secrets` + **Write**). | Same as PowerUser, scoped to environments they hold **Write** or **Owner** on. |
 | Manage a project's access list | Any.                        | Anywhere they hold **Write** or **Owner** on that project (only **Owner** or **Admin** can change **Owner** or **Deny** bits; `Read Secrets` is not applicable to projects). | Same as PowerUser, scoped to projects they hold **Write** or **Owner** on. |
 
@@ -44,7 +45,7 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 - **PowerUser ≠ blanket Write.** Creating reference data does not give
   PowerUsers the right to edit any project/environment they didn't
   create — the per-resource access list still applies.
-- **Non-production environments are self-service to create; Production environments are Admin-only to create or delete.**
+- **Users with `Write` or `Owner` on an environment can create new variable definitions and set secret variable values without holding `Read Secrets` (write-without-read)** — the secret value is stored encrypted and masked on readback unless they hold explicit `Read Secrets`.
 - **Environments must always have at least one Owner.** You cannot
   remove the last Owner; add the new one first. There is no upper cap on
   the number of Owners.
