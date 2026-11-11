@@ -45,8 +45,9 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
   PowerUsers the right to edit any project/environment they didn't
   create — the per-resource access list still applies.
 - **Non-production environments are self-service to create; Production environments are Admin-only to create or delete.**
-- **Environments must have an Owner, and at most two.** You cannot
-  remove the last Owner; add the new one first.
+- **Environments must always have at least one Owner.** You cannot
+  remove the last Owner; add the new one first. There is no upper cap on
+  the number of Owners.
 - **Owner is a strict operational superset of Write on both environments and projects** (including AD/Entra group owners). However, **Write alone cannot self-promote to Owner** or remove an existing Owner — only an **Owner** or **Admin** can modify `Owner` bits.
 - **`Read Secrets` can only be granted or revoked by `Admin` or an `Owner` who already holds explicit `Read Secrets`** on that environment or project.
 

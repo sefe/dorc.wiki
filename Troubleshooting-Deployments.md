@@ -168,8 +168,7 @@ Ask another Owner who does to issue the grant.
 ## I can't remove the last Owner of an environment
 
 By design — every environment must have at least one Owner. Add the
-new Owner first, then remove the old one. The cap is two Owners
-total.
+new Owner first, then remove the old one.
 
 ---
 

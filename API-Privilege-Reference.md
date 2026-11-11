@@ -87,9 +87,9 @@ include it in the new privilege list; to remove one, omit it.
 | PUT    | `/AccessControl` (changing `Owner` bits or deleting `Owner` entries) | Resource **Owner** or `Admin` (`Write` alone cannot grant/revoke `Owner`). |
 | PUT    | `/AccessControl` (changing `Read Secrets` bits or deleting `Read Secrets` entries) | `Admin`, or Resource **Owner** who **already holds explicit `Read Secrets`** on that environment or project (`Write` alone, or `Owner` without `Read Secrets`, is rejected with `403`). |
 
-Owner-count enforcement (cannot drop to zero owners, cannot exceed two)
-applies **only to environments** — there is no equivalent cap enforced
-for project owners.
+Minimum owner enforcement (cannot drop to zero owners; no upper cap on
+owners) applies **only to environments** — there is no equivalent minimum
+enforced for project owners.
 
 ## Daemons (`/RefDataDaemons`, `/ServerDaemons`)
 

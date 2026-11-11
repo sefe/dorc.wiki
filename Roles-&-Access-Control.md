@@ -115,8 +115,8 @@ organisation.
 - **Override the access-control rules** that protect secrets. A PowerUser
   who does not have `Read Secrets` on an environment still cannot grant
   `Read Secrets` to anyone else.
-- **Bypass the environment-owner caps** — minimum 1, maximum 2 owners per
-  environment apply to everyone, PowerUser included.
+- **Bypass the minimum environment-owner rule** — every environment must
+  retain at least 1 Owner, PowerUser included.
 - **Make platform-wide changes to DOrc itself** (auth config, the user list,
   global settings).
 
@@ -283,11 +283,7 @@ A few of the most common reasons:
   add **Read Secrets** for you (and remember they can only do it if they
   have it themselves).
 - **You're trying to remove the last Owner of an environment.** That's
-  blocked by design. Add the new Owner first, then remove the old one. The
-  cap is two Owners — if you already have two, remove one before adding
-  another.
-- **You're trying to add a third Owner to an environment.** Also blocked.
-  Pick at most two.
+  blocked by design. Add the new Owner first, then remove the old one.
 - **You're trying to grant Read Secrets without having it yourself.** Also
   blocked. The Owner who issues the grant must hold the privilege.
 
