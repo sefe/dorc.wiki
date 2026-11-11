@@ -57,7 +57,7 @@ start at [Working on DOrc](Working-on-DOrc).
 
 | If you want to…                                          | Start here                                                                                          |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Understand who can do what                                | [Roles & Access Control](Roles-%26-Access-Control) · [Access Levels Cheat-Sheet](Access-Levels-Cheat-Sheet) |
+| Understand who can do what                                | [Roles & Access Control](Roles-%26-Access-Control) · [Access Levels Cheat-Sheet](Access-Levels-Cheat-Sheet) · [Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix) |
 | Hook a project up to its Azure DevOps builds              | [Linking Azure DevOps Builds](Linking-Azure-DevOps-Builds)                                          |
 | Drive DOrc from the REST API                              | [REST API Reference](REST-API-Reference) · [Authentication and API Clients](Authentication-and-API-Clients) |
 | Automate from PowerShell or the command line              | [PowerShell and CLI Tools](PowerShell-and-CLI-Tools) · [Bulk Variable Management (PowerShell)](Bulk-Variable-Management-%28PowerShell%29) |

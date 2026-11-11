@@ -155,7 +155,7 @@ them.
 | --------------- | --------------------------------------------------------------------------------------------------------- |
 | **Write**       | Modify the project / environment, run deployments to it, edit its variables and components.              |
 | **Read Secrets**| See the values of secret-typed variables (passwords, keys, connection strings) attached to it.           |
-| **Owner**       | On an **environment**: an independent path to the same modify rights as Write (deploy, edit variables/components, and edit the access list — including ownership), plus counts toward the environment's 1–2 owner cap. On a **project**: does **not** by itself grant modify or access-list-edit rights — those require **Write**; Owner instead controls who can grant **Read Secrets** on that project. See the notes below for exactly how this differs by resource type. |
+| **Owner**       | On an **environment**: grants all **Write** and **Read Secrets** rights, **plus Owner-exclusive actions**: queuing a **Bundle Request (Make Like Prod)**, **deleting the environment**, **cloning the environment** (without the PowerUser role), and **resetting SQL account passwords on behalf of users**; also counts toward the environment's 1–2 owner cap. On a **project**: does **not** by itself grant modify or access-list-edit rights — those require **Write**; Owner instead controls who can grant **Read Secrets** on that project and perform project-owner Terraform operations. See [Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix) for the complete table. |
 
 These are independent — for example, you can have **Write** on an environment
 without **Read Secrets**. You'll be able to deploy and edit, but secret
@@ -253,8 +253,12 @@ else — back in.
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Browse projects and environments                              | Just a DOrc login. No privileges required.                                                               |
 | View deployment history and audit logs                        | Just a DOrc login.                                                                                       |
-| Deploy a build to a non-production environment                | **Write** on that environment.                                                                           |
-| Deploy a build to a production environment                    | **Write** on that environment. (Production usually has a tighter access list — ask the env owner.)       |
+| Deploy a build to a non-production environment                | **Write** (or **Owner**) on that environment.                                                            |
+| Deploy a build to a production environment                    | **Write** (or **Owner**) on that environment. (Production usually has a tighter access list — ask the env owner.) |
+| Queue a Bundle Request (Make Like Prod) on an environment     | **Owner** of that target environment (or **Admin**), and the target environment must be **non-production** (`Write` alone is not sufficient). |
+| Delete an environment                                         | **Owner** of that environment (or **Admin**) — `Write` alone is not sufficient.                          |
+| Approve a Production Terraform plan                           | **Write** or **Owner** on the environment (or **Admin**), **and** you must not be the user who submitted the deployment request (4-eyes rule). |
+| Edit or delete a Server / Database / Container attached to environments | **Write** or **Owner** on **every** environment that resource is attached to (or **Admin**).   |
 | Edit a project's components or scripts                        | **Write** on that project.                                                                               |
 | Add or change a non-secret variable on an environment         | **Write** on that environment.                                                                           |
 | Reveal the value of a secret variable                         | **Read Secrets** (or **Owner**) on the environment that holds it.                                        |
@@ -296,6 +300,18 @@ A few of the most common reasons:
 - **You're trying to grant Read Secrets without having it yourself.** Also
   blocked. The Owner who issues the grant must hold the privilege.
 
+- **You're trying to run a Bundle Request (`Make Like Prod`) or delete an
+  environment with only `Write` access.** Even though **Write** lets you run
+  normal deployments and edit variables, queuing a Bundle Request and
+  deleting an environment are restricted to the environment's **Owner** (or
+  an **Admin**). In addition, Bundle Requests are always blocked on
+  **Production** environments.
+- **You're trying to edit or delete a Server, Database, or Container that is
+  shared with another environment.** When an infrastructure record is
+  attached to multiple environments, you must hold **Write** or **Owner** on
+  *every* attached environment (or be **Admin**) before DOrc will allow you
+  to modify or delete the shared record.
+
 If you've checked all of the above and still can't do what you expect, the
 most common diagnosis is "the access list says what it says" — open the
 resource's access-control dialog and look at exactly who is on the list and
@@ -304,4 +320,7 @@ with which boxes ticked.
 ---
 
 For the one-screen cheat-sheet version of this content, see
-[Access Levels Cheat-Sheet](Access-Levels-Cheat-Sheet).
+[Access Levels Cheat-Sheet](Access-Levels-Cheat-Sheet). For the complete
+feature-by-feature RACI and object-protection reference across all DOrc
+capabilities, see
+[Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix).

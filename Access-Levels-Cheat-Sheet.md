@@ -5,8 +5,10 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 
 > **The full guide** — including the per-resource access list, the
 > environment-owner rules and "I want to…" scenarios — is on
-> [Roles & Access Control](Roles-%26-Access-Control). This page is
-> just the summary.
+> [Roles & Access Control](Roles-%26-Access-Control). For the complete
+> feature-by-feature RACI table and object-level protections, see
+> [Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix).
+> This page is just the summary.
 
 ## Roles in one line
 
@@ -21,8 +23,10 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 | Area                        | Admin                       | PowerUser                                                  | (no role) standard user                          |
 | ----------------------------- | ------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------- |
 | Read (projects, environments, audit, requests) | Everything.  | Everything.                                                     | Everything.                                           |
-| Deploy / edit an environment or project | Any.               | Only where they hold **Write**.                                 | Only where they hold **Write**.                       |
-| Read secret variable values  | Any environment.             | Only where they hold **Read Secrets**.                          | Only where they hold **Read Secrets**.                |
+| Deploy / edit an environment or project | Any.               | Only where they hold **Write** (or **Owner** on an environment). | Only where they hold **Write** (or **Owner** on an environment). |
+| Queue a Bundle Request (`Make Like Prod`) or delete an environment | Any non-prod environment (for Bundles) / Any environment (for Delete). | Only environments where they are **Owner** (**Write** alone is not enough; Bundles are blocked on Production environments). | Only environments where they are **Owner** (**Write** alone is not enough; Bundles are blocked on Production environments). |
+| Edit or delete a shared Server, Database, Container, Cloud Resource, or API Registration | Any. | If unmapped: Yes (PowerUser). If mapped to environments: must hold **Write** or **Owner** on **every** mapped environment. | If mapped to environments: must hold **Write** or **Owner** on **every** mapped environment. |
+| Read secret variable values  | Any environment.             | Only where they hold **Read Secrets** (or **Owner**).           | Only where they hold **Read Secrets** (or **Owner**). |
 | Create projects / non-prod environments / variable definitions / scripts / daemons | Yes. | Yes.                                                            | No.                                                    |
 | Create a production environment | Yes.                       | No — Admin only.                                                | No.                                                    |
 | Manage an environment's access list | Any.                   | Anywhere they hold **Write** or **Owner** on that environment (can't grant `Read Secrets` without already holding it themselves). | Same as PowerUser, scoped to environments they hold **Write** or **Owner** on. |
