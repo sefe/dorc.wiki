@@ -31,9 +31,9 @@ additional check beyond that.
 | GET    | `/RefDataProjects`                | Any signed-in user.                                                |
 | GET    | `/RefDataProjects/{name}`         | Any signed-in user.                                                |
 | GET    | `/RefDataProjects/ById/{id}`      | Any signed-in user.                                                |
-| POST   | `/RefDataProjects`                | `PowerUser` or `Admin`.                                            |
-| PUT    | `/RefDataProjects`                | Project **Write**, or `Admin`.                                     |
-| DELETE | `/RefDataProjects/{id}`           | `Admin`, or `PowerUser` **and** project **Write**.                 |
+| POST   | `/RefDataProjects`                | `PowerUser` or `Admin` (creator is granted `Owner \| Write`, without `ReadSecrets`). |
+| PUT    | `/RefDataProjects`                | Project **Write**, Project **Owner**, or `Admin`.                  |
+| DELETE | `/RefDataProjects/{id}`           | `Admin`, or `PowerUser` **and** (Project **Write** or **Owner**).  |
 
 There is no separate `/RefData` route in this controller — full
 project + component-tree read/write goes through `/RefDataProjects`
@@ -46,20 +46,21 @@ and the project model's component list.
 | GET    | `/RefDataEnvironments`                      | Any signed-in user.                                                |
 | GET    | `/RefDataEnvironments/GetAllEnvironmentNames` | Any signed-in user.                                              |
 | GET    | `/RefDataEnvironments/IsEnvironmentOwner`   | Any signed-in user.                                                |
-| POST   | `/RefDataEnvironments` (non-prod)           | `PowerUser` or `Admin`.                                            |
+| POST   | `/RefDataEnvironments` (non-prod)           | Any signed-in user (self-service; creator is granted `Owner \| Write`, without `ReadSecrets`). |
 | POST   | `/RefDataEnvironments` (production)         | `Admin` only.                                                      |
-| PUT    | `/RefDataEnvironments`                      | Environment **Write**, **Owner**, or `Admin`.                      |
-| DELETE | `/RefDataEnvironments`                      | Environment **Owner** or `Admin`.                                  |
-| POST   | `/RefDataEnvironments/Clone`                | `PowerUser`/`Admin`, or **Owner** of the source environment.       |
+| PUT    | `/RefDataEnvironments`                      | Environment **Write**, **Owner**, or `Admin` (`EnvironmentIsProd` is immutable). |
+| DELETE | `/RefDataEnvironments` (non-prod)           | Environment **Owner** or `Admin`.                                  |
+| DELETE | `/RefDataEnvironments` (production)         | `Admin` only (`403` for non-Admin, even if Environment **Owner**). |
+| POST   | `/RefDataEnvironments/Clone`                | `PowerUser`, `Admin`, or source Environment **Write** / **Owner**. |
 
 ## Variable values (`/PropertyValues`)
 
 | Method | Endpoint             | Privilege required                                                          |
 | ------ | ---------------------- | ------------------------------------------------------------------------------ |
-| GET    | `/PropertyValues/...` | Any signed-in user for non-secret values. Secure values you lack **Read Secrets** for come back blank; if *every* value in the response would be secure and you lack Read Secrets, the call is rejected with `403` rather than returning an all-blank result. |
-| POST   | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
-| PUT    | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
-| DELETE | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope.             |
+| GET    | `/PropertyValues/...` | Any signed-in user for non-secret values. Secure values (`Property.Secure = true`) require an **explicit `Read Secrets`** ACL grant (`Allow & 2`, `Deny == 0`) on the target environment (`Read Secrets` is never implied by `Admin`, `PowerUser`, `Owner`, or `Write`); otherwise they come back blank, or `403` if *every* requested value is secret. Global/unscoped secret values require `Admin`. |
+| POST   | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
+| PUT    | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
+| DELETE | `/PropertyValues`     | Environment **Write**, **Owner**, or `Admin` for the target scope (`PowerUser` or `Admin` for global/unscoped values). |
 
 ## Variable definitions (`/Properties`, `/RefDataProperties`)
 
@@ -81,10 +82,10 @@ include it in the new privilege list; to remove one, omit it.
 | ------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | GET    | `/AccessControl`             | Any signed-in user who can resolve the object; the response also reports whether *you* can edit it / are an owner / can read secrets. |
 | GET    | `/AccessControl/SearchUsers` | Any signed-in user — there is no additional authorization check on this lookup.                        |
-| PUT    | `/AccessControl` (environment) | Environment **Write**, **Owner**, or `Admin`. Owner is an independent route to this right, not an extra requirement on top of Write. |
-| PUT    | `/AccessControl` (project)     | Project **Write** or `Admin`. Project **Owner** alone is **not** sufficient.                             |
-| PUT    | `/AccessControl` (granting Read Secrets, environment) | Caller must already hold **Read Secrets**, **Owner**, or `Admin` on that environment.        |
-| PUT    | `/AccessControl` (granting Read Secrets, project)     | Caller must be that project's **Owner**, or `Admin`. Project **Write** alone is **not** sufficient to grant Read Secrets. |
+| PUT    | `/AccessControl` (environment — `Write`/`Deny` entries) | Environment **Write**, **Owner**, or `Admin`. |
+| PUT    | `/AccessControl` (project — `Write`/`Deny` entries)     | Project **Write**, **Owner**, or `Admin`.     |
+| PUT    | `/AccessControl` (changing `Owner` bits or deleting `Owner` entries) | Resource **Owner** or `Admin` (`Write` alone cannot grant/revoke `Owner`). |
+| PUT    | `/AccessControl` (changing `Read Secrets` bits or deleting `Read Secrets` entries) | `Admin`, or Resource **Owner** who **already holds explicit `Read Secrets`** on that environment or project (`Write` alone, or `Owner` without `Read Secrets`, is rejected with `403`). |
 
 Owner-count enforcement (cannot drop to zero owners, cannot exceed two)
 applies **only to environments** — there is no equivalent cap enforced
@@ -121,11 +122,11 @@ The `/MakeLikeProd` endpoint name is historical — the current brand is
 | ------ | ------------------------------------------ | ------------------------------------------------------------------- |
 | GET    | `/MakeLikeProd/DataBackups`              | Any signed-in user.                                                |
 | GET    | `/MakeLikeProd/NotifyEmailAddress`       | Any signed-in user.                                                |
-| PUT    | `/MakeLikeProd` (run a bundle)            | Target environment **Owner** or `Admin`. Rejected outright if the target environment is flagged production, regardless of privilege. |
+| PUT    | `/MakeLikeProd` (run a bundle)            | Target environment **Write**, **Owner**, or `Admin`. Rejected outright if the target environment is flagged production, regardless of privilege. |
 | GET    | `/BundledRequests`, `/BundledRequests/RequestsForBundle` | Any signed-in user.                                  |
-| POST   | `/BundledRequests` (add a step)          | Owning project **Write**.                                          |
-| PUT    | `/BundledRequests` (edit a step)         | Owning project **Write**.                                          |
-| DELETE | `/BundledRequests` (delete a step)       | Owning project **Write** — looked up from the step's project, not just any signed-in user. |
+| POST   | `/BundledRequests` (add a step)          | Owning project **Write** or **Owner** (or `Admin`).                |
+| PUT    | `/BundledRequests` (edit a step)         | Owning project **Write** or **Owner** (or `Admin`).                |
+| DELETE | `/BundledRequests` (delete a step)       | Owning project **Write** or **Owner** (or `Admin`) — looked up from the step's project, not just any signed-in user. |
 
 ## Reset app password (`/ResetAppPassword`)
 
@@ -133,17 +134,11 @@ The `/MakeLikeProd` endpoint name is historical — the current brand is
 | ------ | ----------------------------- | ------------------------------------------------------------------------------------------------ |
 | PUT    | `/ResetAppPassword/ForUser`  | Environment **Write**, **Owner**, or `Admin`, and only succeeds for Endur-enabled environments where the calling user is registered as an app user on that environment. |
 
-## Two cross-cutting rules to remember
+## Three cross-cutting rules to remember
 
-1. **Environment Write and Owner are independent routes to the same
-   modify rights** (including editing that environment's access list).
-   **Project Write and Owner are not equivalent** — Owner alone does
-   not let you edit a project or its access list; you need Write.
-2. **A grant cannot exceed the granter**, but the specific rule differs
-   by resource: on an environment, the granter needs Read Secrets (or
-   Owner/Admin) themselves; on a project, the granter needs to be that
-   project's Owner (or Admin) — project Write alone is not enough to
-   grant Read Secrets.
+1. **Owner is a strict operational superset of Write on both Environments and Projects** (`CanModifyEnvironment` and `CanModifyProject` both accept `Write` or `Owner`, including via AD/Entra group SIDs). However, **only an Owner or Admin can modify `Owner` bits** in `/AccessControl`.
+2. **`Read Secrets` is always explicit — never implied.** Neither `Admin`, `PowerUser`, `Owner`, nor `Write` implicitly decrypts `Property.Secure = true` variable values; an explicit `Read Secrets` ACL entry with `Deny == 0` is required.
+3. **A grant cannot exceed the granter**: on both environments and projects, granting or revoking `Read Secrets` requires `Admin` or an `Owner` who **already holds explicit `Read Secrets`** on that resource.
 
 For the user-friendly version of all of this (with worked scenarios
 and the "I want to…" table), see

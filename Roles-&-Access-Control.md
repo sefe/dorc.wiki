@@ -29,9 +29,9 @@ DOrc recognises two roles. Membership comes from your company directory
 
 | Role          | Who has it                                           | What it does                                                                              |
 | ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Admin**     | Platform operators of DOrc.                          | Full access to everything. Bypasses every per-project and per-environment check.          |
-| **PowerUser** | Senior engineers / release managers, by group.       | May create things and edit shared, cross-cutting reference data. Detail in the next section. |
-| *(no role)*   | Everyone else who can sign in.                       | Can read everything; can only change projects, environments and variables they've been explicitly granted access to. |
+| **Admin**     | Platform operators of DOrc.                          | Full administrative access. Bypasses every per-project and per-environment `Write` and `Owner` check (**except `Read Secrets`**, which is always explicit). |
+| **PowerUser** | Senior engineers / release managers, by group.       | May create projects and edit shared, cross-cutting reference data. Detail in the next section. |
+| *(no role)*   | Everyone else who can sign in.                       | Can read everything, self-service create non-production environments, and change projects, environments, and variables they've been explicitly granted access to. |
 
 > "No role" is not a punishment — it is the normal state for most users. You
 > still get full read access (see below) and you can be granted edit/deploy
@@ -62,10 +62,10 @@ resources owned by other teams.
 
 | Action                                                                  | Notes                                                                                                                        |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Create a new project**                                                | The creator is automatically added to the new project's access list with **Write** + **Read Secrets**, so they can populate it. |
-| **Create a new non-production environment**                             | Allowed.                                                                                                                     |
-| **Create a new production environment**                                 | **Not allowed for PowerUsers.** Only `Admin` can create a production environment.                                            |
-| **Clone an existing environment** (and all its variables)               | PowerUsers can clone any environment. Users without the role can only clone environments on which they hold the **Owner** privilege (Write alone is not sufficient). |
+| **Create a new project**                                                | The creator is automatically added to the new project's access list with **Owner** + **Write** (`Read Secrets` is never granted implicitly). |
+| **Create a new non-production environment**                             | Allowed for **any signed-in user** (self-service). Creator is added with **Owner** + **Write**.                              |
+| **Create or delete a production environment**                           | **Not allowed for PowerUsers.** Only `Admin` can create or delete a production environment.                                  |
+| **Clone an existing environment** (and all its variables)               | PowerUsers and Admins can clone any environment. Other users can clone any environment on which they hold **Write** or **Owner**. |
 | **Create a new daemon (reference data)**                                | Allowed.                                                                                                                     |
 | **Attach a daemon to a server / detach a daemon from a server**         | Allowed.                                                                                                                     |
 | **Create a new variable definition** (the variable name itself)         | Allowed. Setting per-environment **values** for that variable still requires **Write** on the environment.                   |
@@ -153,33 +153,28 @@ them.
 
 | Privilege       | What it lets you do                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------------------- |
-| **Write**       | Modify the project / environment, run deployments to it, edit its variables and components.              |
-| **Read Secrets**| See the values of secret-typed variables (passwords, keys, connection strings) attached to it.           |
-| **Owner**       | On an **environment**: grants all **Write** and **Read Secrets** rights, **plus Owner-exclusive actions**: queuing a **Bundle Request (Make Like Prod)**, **deleting the environment**, **cloning the environment** (without the PowerUser role), and **resetting SQL account passwords on behalf of users**; also counts toward the environment's 1–2 owner cap. On a **project**: does **not** by itself grant modify or access-list-edit rights — those require **Write**; Owner instead controls who can grant **Read Secrets** on that project and perform project-owner Terraform operations. See [Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix) for the complete table. |
+| **Write**       | Modify the project / environment, run deployments and non-production Bundle Requests (`Make Like Prod`), clone the environment, edit its variables and components, and manage non-`Owner` / non-`Read Secrets` access list entries. |
+| **Read Secrets**| **Always explicit — never implied by any other role or privilege.** Lets you decrypt and view the values of secret-typed variables (`Property.Secure = true`) attached to that environment. |
+| **Owner**       | **Strict operational superset of `Write`** on both **environments** and **projects** (evaluating both direct user claims and AD/Entra group memberships, while honouring `Deny`), **plus governance actions**: granting/revoking **Owner** bits in `/AccessControl`, deleting a non-production environment, updating the primary environment owner, performing project-owner Terraform operations, and (when combined with explicit **Read Secrets**) granting/revoking **Read Secrets**. Does **not** implicitly grant **Read Secrets**. See [Feature RACI & Object Protection Matrix](Feature-RACI-and-Object-Protection-Matrix) for the complete table. |
 
-These are independent — for example, you can have **Write** on an environment
-without **Read Secrets**. You'll be able to deploy and edit, but secret
-variables will appear masked.
+These are independent — in particular, **Read Secrets** is never implied by
+**Write**, **Owner**, **PowerUser**, or **Admin**. If you have **Owner** or
+**Admin** on an environment without an explicit **Read Secrets** grant, you
+can deploy and administer the environment, but secret variable values remain
+masked.
 
-Admins implicitly hold all three privileges on everything; they don't need
-explicit grants.
+### Who can edit an access list
 
-### Who can edit an access list — this differs by resource type
-
-- **Environment access lists** (including who is an Owner) can be edited by
-  anyone who holds **Write** on that environment, any existing **Owner** of
-  that environment, or an **Admin**. Write and Owner are two independent
-  routes to the same editing right — you don't need both.
-- **Project access lists** can be edited only by someone who holds **Write**
-  on that project, or an **Admin**. Holding only the **Owner** privilege on
-  a project, without Write, is **not** sufficient to edit that project's
-  access list.
-
-This means, in practice, that on an environment, **Write** is enough to
-change who else has access (including handing over ownership) — it is not
-an Owner-only or Admin-only action. On a project, only **Write** (or Admin)
-edits the access list; Owner plays a different role there — see the
-privilege-escalation guard below.
+- **Adding or removing `Write` or `Deny` entries** on an environment or
+  project can be done by anyone who holds **Write** or **Owner** on that
+  resource, or an **Admin**.
+- **Adding, modifying, or removing `Owner` entries** requires being an
+  existing **Owner** of that environment or project, or an **Admin**
+  (**Write** alone cannot promote anyone to **Owner** or strip an existing
+  **Owner**).
+- **Adding, modifying, or removing `Read Secrets` entries** requires being
+  an **Admin**, or being an **Owner** of that resource who **already holds
+  explicit `Read Secrets`** on it.
 
 ---
 
@@ -197,10 +192,10 @@ Rules of the road:
   responsibility clear.
 - Ownership is changed via the access-control dialog on the environment
   page. Every change is recorded in the environment's history for audit.
-- Anyone with **Write** on the environment can change its access list,
-  including who is an Owner — changing ownership is **not** restricted to
-  existing Owners and Admins, even though that's often who ends up doing it
-  in practice.
+- Only an existing **Owner** of the environment (including via an AD/Entra
+  group) or an **Admin** can add or remove **Owner** entries — holding
+  **Write** alone lets you manage **Write** entries for teammates, but does
+  not let you change who is an **Owner**.
 
 There is no equivalent two-owner cap on projects — projects can have any
 number of users with the **Owner** privilege.
@@ -230,20 +225,17 @@ directory rather than by editing every environment.
 
 ### Privilege escalation guard
 
-Granting **Read Secrets** to someone else is gated, but the gate is
-different for environments and projects:
+Granting or revoking **Read Secrets** is gated on both environments and
+projects:
 
-- **On an environment**, you must already hold **Read Secrets** (or
-  **Owner**, or be **Admin**) on that environment yourself before you can
-  grant it to anyone else. Holding **Write** alone is not enough.
-- **On a project**, you must be an **Owner** of that project, or **Admin**,
-  before you can grant **Read Secrets** on it. Holding **Write** alone on a
-  project is not enough to grant Read Secrets, even though Write is enough
-  to edit the rest of that project's access list.
+- You must be an **Admin**, **or** be an **Owner** of that environment or
+  project who **already holds explicit `Read Secrets`** on it yourself.
+- Holding **Write** alone, or holding **Owner** without **Read Secrets**, is
+  not enough to grant or revoke **Read Secrets**.
 
-DOrc rejects a disallowed grant with an error. This prevents someone who
-has been kept out of secrets from quietly bringing themselves — or someone
-else — back in.
+DOrc rejects a disallowed grant with `403 Forbidden`. This prevents someone
+who has been kept out of secrets from quietly bringing themselves — or
+someone else — back in.
 
 ---
 
@@ -253,24 +245,23 @@ else — back in.
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Browse projects and environments                              | Just a DOrc login. No privileges required.                                                               |
 | View deployment history and audit logs                        | Just a DOrc login.                                                                                       |
-| Deploy a build to a non-production environment                | **Write** (or **Owner**) on that environment.                                                            |
-| Deploy a build to a production environment                    | **Write** (or **Owner**) on that environment. (Production usually has a tighter access list — ask the env owner.) |
-| Queue a Bundle Request (Make Like Prod) on an environment     | **Owner** of that target environment (or **Admin**), and the target environment must be **non-production** (`Write` alone is not sufficient). |
-| Delete an environment                                         | **Owner** of that environment (or **Admin**) — `Write` alone is not sufficient.                          |
+| Deploy a build to a non-production environment                | **Write** or **Owner** on that environment (or on the project).                                          |
+| Deploy a build to a production environment                    | **Write** or **Owner** on that environment (or on the project).                                          |
+| Queue a Bundle Request (Make Like Prod) on an environment     | **Write** or **Owner** on that target environment (or **Admin**), and the target environment must be **non-production**. |
+| Delete a non-production environment                           | **Owner** of that environment (or **Admin**) — `Write` alone is not sufficient.                          |
+| Delete a production environment                               | The **Admin** role (`Owner` cannot delete a production environment).                                     |
 | Approve a Production Terraform plan                           | **Write** or **Owner** on the environment (or **Admin**), **and** you must not be the user who submitted the deployment request (4-eyes rule). |
-| Edit or delete a Server / Database / Container attached to environments | **Write** or **Owner** on **every** environment that resource is attached to (or **Admin**).   |
-| Edit a project's components or scripts                        | **Write** on that project.                                                                               |
-| Add or change a non-secret variable on an environment         | **Write** on that environment.                                                                           |
-| Reveal the value of a secret variable                         | **Read Secrets** (or **Owner**) on the environment that holds it.                                        |
-| Add a teammate to an environment's access list                | **Write** or **Owner** on that environment, or the **Admin** role.                                        |
-| Add a teammate to a project's access list                     | **Write** on that project, or the **Admin** role (project **Owner** alone is not enough).                |
-| Hand environment ownership over to someone else               | **Write** or **Owner** on the environment, or the **Admin** role.                                          |
-| Grant Read Secrets on an environment to someone else            | **Read Secrets** (or **Owner**) on that environment yourself first, or the **Admin** role.                |
-| Grant Read Secrets on a project to someone else                 | **Owner** of that project, or the **Admin** role (project **Write** alone is not enough).                 |
+| Attach, edit, or delete a Server / Database / Container attached to environments | **Write** or **Owner** on **every** environment that resource is attached to (plus the target environment when attaching, or **Admin**). |
+| Edit a project's components or scripts                        | **Write** or **Owner** on that project (or **Admin**).                                                   |
+| Add or change a non-secret variable on an environment         | **Write** or **Owner** on that environment (or **Admin**).                                               |
+| Reveal the value of a secret variable                         | Explicit **Read Secrets** on the environment that holds it (`Read Secrets` is never implied by `Owner` or `Admin`). |
+| Add a teammate with `Write` to an environment or project access list | **Write** or **Owner** on that resource, or the **Admin** role.                                   |
+| Add or change an `Owner` on an environment or project         | **Owner** of that resource, or the **Admin** role (`Write` alone is not enough).                         |
+| Grant `Read Secrets` on an environment or project             | **Owner** **and** explicit **Read Secrets** on that resource yourself first, or the **Admin** role.      |
 | Create a new project                                          | The **PowerUser** role (or **Admin**).                                                                   |
-| Create a new non-production environment                       | The **PowerUser** role (or **Admin**).                                                                   |
+| Create a new non-production environment                       | Just a DOrc login (self-service for any authenticated user).                                             |
 | Create a new production environment                           | The **Admin** role.                                                                                      |
-| Clone an environment you don't own                            | The **PowerUser** role (or **Admin**).                                                                   |
+| Clone an environment                                          | **Write** or **Owner** on the source environment, or the **PowerUser** / **Admin** role.                 |
 | Create or edit a variable definition / script / daemon        | The **PowerUser** role (or **Admin**).                                                                   |
 | Make platform-wide changes / fix anything                     | The **Admin** role.                                                                                      |
 
@@ -300,12 +291,7 @@ A few of the most common reasons:
 - **You're trying to grant Read Secrets without having it yourself.** Also
   blocked. The Owner who issues the grant must hold the privilege.
 
-- **You're trying to run a Bundle Request (`Make Like Prod`) or delete an
-  environment with only `Write` access.** Even though **Write** lets you run
-  normal deployments and edit variables, queuing a Bundle Request and
-  deleting an environment are restricted to the environment's **Owner** (or
-  an **Admin**). In addition, Bundle Requests are always blocked on
-  **Production** environments.
+- **You're trying to delete an environment with only `Write` access, or delete a Production environment without `Admin`.** Deleting a non-production environment requires **Owner** (or **Admin**), and deleting a **Production** environment is strictly **Admin**-only. (Bundle Requests on non-production environments are open to both **Write** and **Owner**, and are blocked on **Production** environments.)
 - **You're trying to edit or delete a Server, Database, or Container that is
   shared with another environment.** When an infrastructure record is
   attached to multiple environments, you must hold **Write** or **Owner** on
