@@ -30,8 +30,8 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
 | Create a non-production environment | Yes. | Yes. | **Yes (self-service).** |
 | Create projects / variable definitions / scripts / daemons | Yes. | Yes.                                                            | No.                                                    |
 | Create or delete a production environment | Yes.             | No — Admin only.                                                | No — Admin only.                                       |
-| Manage an environment's access list | Any.                   | Anywhere they hold **Write** or **Owner** on that environment (only **Owner** or **Admin** can change **Owner** bits; granting/revoking `Read Secrets` requires **Owner** + explicit `Read Secrets`, or **Admin**). | Same as PowerUser, scoped to environments they hold **Write** or **Owner** on. |
-| Manage a project's access list | Any.                        | Anywhere they hold **Write** or **Owner** on that project (only **Owner** or **Admin** can change **Owner** bits; granting/revoking `Read Secrets` requires **Owner** + explicit `Read Secrets`, or **Admin**). | Same as PowerUser, scoped to projects they hold **Write** or **Owner** on. |
+| Manage an environment's access list | Any.                   | Anywhere they hold **Write** or **Owner** on that environment (only **Owner** or **Admin** can change **Owner** or **Deny** bits; granting/revoking `Read Secrets` requires **Owner**, **Admin**, or existing `Read Secrets` + **Write**). | Same as PowerUser, scoped to environments they hold **Write** or **Owner** on. |
+| Manage a project's access list | Any.                        | Anywhere they hold **Write** or **Owner** on that project (only **Owner** or **Admin** can change **Owner** or **Deny** bits; `Read Secrets` is not applicable to projects). | Same as PowerUser, scoped to projects they hold **Write** or **Owner** on. |
 
 ## A few rules that catch people out
 
@@ -49,13 +49,13 @@ A one-screen summary of what an **Admin**, a **PowerUser**, and a
   remove the last Owner; add the new one first. There is no upper cap on
   the number of Owners.
 - **Owner is a strict operational superset of Write on both environments and projects** (including AD/Entra group owners). However, **Write alone cannot self-promote to Owner** or remove an existing Owner — only an **Owner** or **Admin** can modify `Owner` bits.
-- **`Read Secrets` can only be granted or revoked by `Admin` or an `Owner` who already holds explicit `Read Secrets`** on that environment or project.
+- **`Read Secrets` on an environment can only be granted or revoked by an `Owner`, an `Admin`, or a user who already holds explicit `Read Secrets` (+ `Write`)** on that environment (`Write` alone cannot grant or revoke `Read Secrets`).
 
 ## Where to ask for access
 
 - For `Write` on a specific environment or project: anyone with **Write** or **Owner** on it, or an **Admin**.
 - For `Owner` on a specific environment or project: an existing **Owner** of that resource, or an **Admin**.
-- For `Read Secrets` on a specific environment or project: an **Owner** who already holds **Read Secrets** on it, or an **Admin**.
+- For `Read Secrets` on a specific environment: an **Owner** of that environment, an existing **Read Secrets** + **Write** holder, or an **Admin**.
 - For role membership (PowerUser, Admin): whoever administers the
   DOrc directory groups in your organisation.
 

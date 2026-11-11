@@ -168,37 +168,34 @@ masked.
 - **Adding or removing `Write` or `Deny` entries** on an environment or
   project can be done by anyone who holds **Write** or **Owner** on that
   resource, or an **Admin**.
-- **Adding, modifying, or removing `Owner` entries** requires being an
+- **Adding, modifying, or removing `Owner` or `Deny` entries** requires being an
   existing **Owner** of that environment or project, or an **Admin**
-  (**Write** alone cannot promote anyone to **Owner** or strip an existing
-  **Owner**).
-- **Adding, modifying, or removing `Read Secrets` entries** requires being
-  an **Admin**, or being an **Owner** of that resource who **already holds
-  explicit `Read Secrets`** on it.
+  (**Write** alone cannot promote anyone to **Owner**, strip an existing
+  **Owner**, or modify **Deny** entries).
+- **Adding, modifying, or removing `Read Secrets` entries** on an environment
+  requires being an **Owner** of that environment, an **Admin**, or a user with
+  **Write** who **already holds explicit `Read Secrets`** on it.
 
 ---
 
 ## Environment Owners
 
-Every environment has at least one **Owner**, and at most two. The Owner is
-the person responsible for that environment — they decide who can deploy to
-it, who can read its secrets, and who else can administer its access list.
+Every environment has at least one **Owner** (with no maximum cap, and support
+for AD/Entra group owners). The Owner is responsible for that environment —
+they decide who can deploy to it, who can read its secrets, and who else can
+administer its access list.
 
 Rules of the road:
 
 - An environment cannot have **zero** owners. If you try to remove the only
   owner, DOrc rejects the change.
-- An environment cannot have **more than two** owners. This keeps
-  responsibility clear.
+- Multiple users or AD/Entra groups can share **Owner** on an environment.
 - Ownership is changed via the access-control dialog on the environment
   page. Every change is recorded in the environment's history for audit.
 - Only an existing **Owner** of the environment (including via an AD/Entra
   group) or an **Admin** can add or remove **Owner** entries — holding
   **Write** alone lets you manage **Write** entries for teammates, but does
   not let you change who is an **Owner**.
-
-There is no equivalent two-owner cap on projects — projects can have any
-number of users with the **Owner** privilege.
 
 ---
 
@@ -225,13 +222,16 @@ directory rather than by editing every environment.
 
 ### Privilege escalation guard
 
-Granting or revoking **Read Secrets** is gated on both environments and
-projects:
+Granting or revoking **Read Secrets** on an environment is gated:
 
-- You must be an **Admin**, **or** be an **Owner** of that environment or
-  project who **already holds explicit `Read Secrets`** on it yourself.
-- Holding **Write** alone, or holding **Owner** without **Read Secrets**, is
+- You must be an **Owner** of that environment, an **Admin**, **or** hold
+  both **Write** and explicit **Read Secrets** on that environment yourself.
+- Holding **Write** alone (without **Owner** and without **Read Secrets**) is
   not enough to grant or revoke **Read Secrets**.
+- **Reading** secret values always requires an explicit **Read Secrets** ACL
+  entry on the environment — holding **Owner** or **Admin** allows you to
+  manage the ACL (which is audited), but does not decrypt secret values
+  unless **Read Secrets** is explicitly ticked on your ACL entry.
 
 DOrc rejects a disallowed grant with `403 Forbidden`. This prevents someone
 who has been kept out of secrets from quietly bringing themselves — or
