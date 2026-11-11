@@ -21,33 +21,31 @@ the refreshed claims.
 
 ### Why can't I see the value of a secret variable?
 
-Two privileges, separately granted: **Write** lets you edit the
-environment, **Read Secrets** lets you see secret values. You can
-hold one without the other. Ask an Owner who *does* have Read
-Secrets to grant it (the privilege-escalation guard means they have
-to hold it themselves).
+Two privileges, separately granted: **Write** (or **Owner**) lets you edit the
+environment and set secret variable values (write-without-read), while
+**Read Secrets** lets you decrypt and reveal secret values. You can
+hold one without the other. Ask an **Owner** of the environment (or an
+**Admin**) to grant **Read Secrets**.
 
 ### Why can't I grant Read Secrets to someone else?
 
-Same guard, the other way round. DOrc rejects the change if you
-don't already hold Read Secrets on that environment. Find an Owner
-who does.
+Only an **Owner** of the environment or an **Admin** can grant or revoke
+**Read Secrets** on the environment's access list. Holding **Write**
+(even if you also hold **Read Secrets** yourself) only lets you manage
+**Write** entries.
 
 ### Why can't I remove the only Owner of an environment?
 
 By design — every environment must have at least one Owner. Add the
-new one first, then remove the old one. There's a hard cap of two
-Owners per environment.
-
-### Why can't I add a third Owner?
-
-Same hard cap. Two is the maximum. Pick which two.
+new one first, then remove the old one. (There is no maximum cap on
+the number of Owners, and AD/Entra groups can also be Owners.)
 
 ### Why is the *Add Project / Add Environment / New Variable* button missing?
 
-You're not in the **PowerUser** directory group. Without it the
-create controls are hidden across `/projects`, `/environments`,
-`/variables`, `/scripts`, `/daemons`. Ask whoever administers DOrc
+For *Add Project* or *Add Environment*, you're not in the **PowerUser**
+(or **Admin**) directory group. For *New Variable* on `/variables`, the
+form is enabled if you are a **PowerUser**, an **Admin**, or have
+**Write** / **Owner** access to at least one environment. Ask whoever administers DOrc
 groups in your organisation.
 
 ### What's the difference between Admin and PowerUser?

@@ -165,7 +165,7 @@ masked.
 
 ### Who can edit an access list
 
-- **Adding or removing `Write` or `Deny` entries** on an environment or
+- **Adding or removing `Write` entries** on an environment or
   project can be done by anyone who holds **Write** or **Owner** on that
   resource, or an **Admin**.
 - **Adding, modifying, or removing `Owner` or `Deny` entries** requires being an
@@ -173,8 +173,9 @@ masked.
   (**Write** alone cannot promote anyone to **Owner**, strip an existing
   **Owner**, or modify **Deny** entries).
 - **Adding, modifying, or removing `Read Secrets` entries** on an environment
-  requires being an **Owner** of that environment, an **Admin**, or a user with
-  **Write** who **already holds explicit `Read Secrets`** on it.
+  requires being an **Owner** of that environment or an **Admin** (**Write**
+  cannot grant or revoke **Read Secrets**, even if they hold **Read Secrets**
+  themselves).
 
 ---
 
@@ -224,10 +225,10 @@ directory rather than by editing every environment.
 
 Granting or revoking **Read Secrets** on an environment is gated:
 
-- You must be an **Owner** of that environment, an **Admin**, **or** hold
-  both **Write** and explicit **Read Secrets** on that environment yourself.
-- Holding **Write** alone (without **Owner** and without **Read Secrets**) is
-  not enough to grant or revoke **Read Secrets**.
+- You must be an **Owner** of that environment or an **Admin**.
+- Holding **Write** (even if you also hold **Read Secrets** yourself) is
+  not enough to grant or revoke **Read Secrets** — only **Owners** and
+  **Admins** govern secret access on the ACL.
 - **Reading** secret values always requires an explicit **Read Secrets** ACL
   entry on the environment — holding **Owner** or **Admin** allows you to
   manage the ACL (which is audited), but does not decrypt secret values
@@ -257,7 +258,7 @@ someone else — back in.
 | Reveal the value of a secret variable                         | Explicit **Read Secrets** on the environment that holds it (`Read Secrets` is never implied by `Owner` or `Admin`). |
 | Add a teammate with `Write` to an environment or project access list | **Write** or **Owner** on that resource, or the **Admin** role.                                   |
 | Add or change an `Owner` or `Deny` entry on an environment or project | **Owner** of that resource, or the **Admin** role (`Write` alone is not enough).                 |
-| Grant or revoke `Read Secrets` on an environment              | **Owner** of that environment, the **Admin** role, or a user with **Write** who **already holds explicit `Read Secrets`** on that environment. |
+| Grant or revoke `Read Secrets` on an environment              | **Owner** of that environment, or the **Admin** role.                                                    |
 | Create a new project                                          | The **PowerUser** role (or **Admin**).                                                                   |
 | Create a new non-production environment                       | The **PowerUser** role (or **Admin**).                                                                   |
 | Create a new production environment                           | The **Admin** role.                                                                                      |
@@ -282,8 +283,8 @@ A few of the most common reasons:
   **Write** and **Read Secrets** are separate privileges: **Write** (or **Owner**) lets you create secret variables and set/update their values on your environment (write-without-read), but reading decrypted secret values always requires an explicit **Read Secrets** grant. Ask an **Owner** (or **Admin**) to grant **Read Secrets** for you.
 - **You're trying to remove the last Owner of an environment.** That's
   blocked by design. Add the new Owner first, then remove the old one.
-- **You're trying to grant `Read Secrets` with only `Write` access (and without holding `Read Secrets` yourself).**
-  Granting or revoking **Read Secrets** requires being an **Owner** of the environment, an **Admin**, or already holding explicit **Read Secrets** (+ **Write**) on it.
+- **You're trying to grant `Read Secrets` with only `Write` access.**
+  Granting or revoking **Read Secrets** requires being an **Owner** of the environment or an **Admin** (`Write` cannot grant or revoke **Read Secrets**, even if you hold **Read Secrets** yourself).
 - **You're trying to delete an environment with only `Write` access.** Deleting an environment requires **Owner** (or **Admin**). (Bundle Requests on non-production environments are open to both **Write** and **Owner**, and are blocked on **Production** environments.)
 - **You're trying to edit or delete a Server, Database, or Container that is
   shared with another environment.** When an infrastructure record is

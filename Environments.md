@@ -113,18 +113,19 @@ makes the lookups available (`$DbServer_<Type>$`, `$DbName_<Type>$`).
 
 ## Owners
 
-Every environment has at least one and at most two **Owners**.
-Owners control the access list — who else has Write, Read Secrets,
-Owner — and approve who can deploy. Ownership is set on the *Access*
-tab.
+Every environment has at least one **Owner** (with no maximum cap, and
+support for AD/Entra group owners). Owners control the access list — who
+else has Write, Read Secrets, or Owner — and approve who can deploy.
+Ownership is set on the *Access* tab.
 
 Rules:
 
 - You cannot save an environment with zero Owners. Add the
   replacement first.
-- A third Owner cannot be added. Remove one before adding another.
-- Granting `Read Secrets` to someone else is only possible if you
-  hold it yourself (the privilege-escalation guard).
+- Multiple users or AD/Entra groups can share Owner on an environment.
+- Granting or revoking `Owner`, `Read Secrets`, or `Deny` on an
+  environment requires being an **Owner** of that environment (or an
+  **Admin**). Holding `Write` only allows managing `Write` entries.
 - Every change to ownership / access is recorded in the environment's
   *History* tab.
 

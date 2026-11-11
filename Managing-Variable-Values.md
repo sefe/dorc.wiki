@@ -9,9 +9,12 @@ This page covers the day-to-day operations: adding a value, updating
 one, deleting one, and the right way to wire up database variables so
 they don't drift.
 
-> **Who can do this?** Editing variable *values* on an environment
-> requires the **Write** privilege on that environment. Reading or
-> revealing the value of a *secret* variable requires **Read Secrets**.
+> **Who can do this?** Creating new variable definitions and setting or
+> updating variable *values* (including secret variables via
+> write-without-read) on an environment requires **Write** or **Owner**
+> on that environment (or **PowerUser** / **Admin**). Reading or
+> revealing the value of a *secret* variable requires an explicit
+> **Read Secrets** grant.
 > See [Roles & Access Control](Roles-%26-Access-Control).
 
 ## The two halves of a variable
@@ -21,15 +24,19 @@ is secure, whether it is an array) from the **value** that the
 definition has on a given environment.
 
 - The definition lives on the **Variables** page (`/variables`) and is
-  shared across all environments. Creating, renaming or flagging a
-  variable as secure/array requires the **PowerUser** role.
+  shared across all environments. Anyone with **Write** or **Owner** on
+  at least one environment (or **PowerUser** / **Admin**) can create a
+  new variable definition; renaming or toggling `Secure` / `IsArray` on
+  an existing definition requires **PowerUser** or **Admin**.
 - The value lives on the **Variables** tab of an individual environment.
-  Setting it requires **Write** on that environment.
+  Setting or updating it (even for a secure variable) requires **Write**
+  or **Owner** on that environment; revealing a secure value requires
+  explicit **Read Secrets**.
 
 You almost always want to add a *value* to an existing definition. If
-the variable name doesn't exist yet, ask a PowerUser to create it on
-`/variables` first (or do it yourself if you have the role), then come
-back to your environment.
+the variable name doesn't exist yet, you can create it on `/variables`
+if you have **Write** or **Owner** on an environment (or **PowerUser** /
+**Admin**), then come back to your environment.
 
 ## Adding a value
 
@@ -129,12 +136,14 @@ and import variables as CSV. See
 ## Common situations
 
 - **"Variable Name not found".** The definition doesn't exist yet.
-  Create it on `/variables` (PowerUser) or ask someone who has the role.
-- **The value won't save.** You probably don't have **Write** on the
-  environment. Ask an environment owner.
-- **A secret value is shown as `****`.** You have **Write** but not
-  **Read Secrets**. Owners can grant it (only if they hold it
-  themselves).
+  Create it on `/variables` (available to anyone with **Write** or
+  **Owner** on an environment, or **PowerUser** / **Admin**).
+- **The value won't save.** You probably don't have **Write** or
+  **Owner** on the environment. Ask an environment owner.
+- **A secret value is shown as `****`.** You have **Write** (or
+  **Owner**) which lets you set or update the secret value, but not
+  **Read Secrets** to view it. An environment **Owner** or **Admin**
+  can grant **Read Secrets**.
 - **My change didn't apply to a running deployment.** Variables are
   snapshotted when a request is created. New requests use the updated
   value; in-flight ones keep the old one.

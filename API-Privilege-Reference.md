@@ -81,10 +81,10 @@ include it in the new privilege list; to remove one, omit it.
 | ------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | GET    | `/AccessControl`             | Any signed-in user who can resolve the object; the response also reports whether *you* can edit it / are an owner / can read secrets. |
 | GET    | `/AccessControl/SearchUsers` | Any signed-in user — there is no additional authorization check on this lookup.                        |
-| PUT    | `/AccessControl` (environment — `Write`/`Deny` entries) | Environment **Write**, **Owner**, or `Admin`. |
-| PUT    | `/AccessControl` (project — `Write`/`Deny` entries)     | Project **Write**, **Owner**, or `Admin`.     |
-| PUT    | `/AccessControl` (changing `Owner` bits or deleting `Owner` entries) | Resource **Owner** or `Admin` (`Write` alone cannot grant/revoke `Owner`). |
-| PUT    | `/AccessControl` (changing `Read Secrets` bits or deleting `Read Secrets` entries on an environment) | Environment **Owner**, `Admin`, or a user with Environment **Write** who **already holds explicit `Read Secrets`** on that environment (`Write` alone without `Read Secrets` is rejected with `403`). Granting `Read Secrets` on a project is rejected (`403`). |
+| PUT    | `/AccessControl` (environment — `Write` entries) | Environment **Write**, **Owner**, or `Admin`. |
+| PUT    | `/AccessControl` (project — `Write` entries)     | Project **Write**, **Owner**, or `Admin`.     |
+| PUT    | `/AccessControl` (changing `Owner` or `Deny` bits, or deleting `Owner`/`Deny` entries) | Resource **Owner** or `Admin` (`Write` alone cannot grant/revoke `Owner` or `Deny`). |
+| PUT    | `/AccessControl` (changing `Read Secrets` bits or deleting `Read Secrets` entries on an environment) | Environment **Owner** or `Admin` (`Write` is rejected with `403`, even if the caller holds `Read Secrets`). Granting `Read Secrets` on a project is rejected (`403`). |
 
 Minimum owner enforcement (cannot drop to zero owners; no upper cap on
 owners) applies **only to environments** — there is no equivalent minimum
@@ -137,7 +137,7 @@ The `/MakeLikeProd` endpoint name is historical — the current brand is
 
 1. **Owner is a strict operational superset of Write on both Environments and Projects** (`CanModifyEnvironment` and `CanModifyProject` both accept `Write` or `Owner`, including via AD/Entra group SIDs). However, **only an Owner or Admin can modify `Owner` bits** in `/AccessControl`.
 2. **`Read Secrets` is always explicit — never implied.** Neither `Admin`, `PowerUser`, `Owner`, nor `Write` implicitly decrypts `Property.Secure = true` variable values; an explicit `Read Secrets` ACL entry with `Deny == 0` is required.
-3. **Privilege escalation guard on `Read Secrets`**: **reading** secret values always requires an explicit `Read Secrets` ACL grant (never implied by `Admin` or `Owner`), while **granting or revoking** `Read Secrets` in `/AccessControl` requires Environment **Owner**, `Admin`, or an existing `Read Secrets` (+ `Write`) holder (`Write` alone cannot self-grant `Read Secrets`).
+3. **Privilege escalation guard on `Read Secrets`**: **reading** secret values always requires an explicit `Read Secrets` ACL grant (never implied by `Admin` or `Owner`), while **granting or revoking** `Read Secrets` in `/AccessControl` is strictly restricted to Environment **Owner** or `Admin` (`Write` cannot grant or revoke `Read Secrets`).
 
 For the user-friendly version of all of this (with worked scenarios
 and the "I want to…" table), see
